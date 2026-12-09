@@ -1,0 +1,134 @@
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonToolbar } from '@ionic/angular';
+import { ItemsApi } from '../../core/api/items.api';
+import { ListsApi } from '../../core/api/lists.api';
+import { OrdersApi } from '../../core/api/orders.api';
+import { ApiError } from '../../core/i18n/api-error';
+import { S } from '../../core/i18n/strings';
+import { ListItem } from '../../core/models';
+import { centsFromEuros } from '../../core/models/format';
+import { MemberView, toMemberViews } from '../../core/models/members';
+import { hasReliablePrice } from '../../core/models/split';
+import { MeService } from '../../core/services/me.service';
+import { Toast } from '../../core/services/toast.service';
+import { CentsPipe } from '../../shared/pipes/cents.pipe';
+import { McAvatar, McCheckRow, McSheet, McSkeletons, McState } from '../../shared/components';
+
+interface Line { item: ListItem; checked: boolean; quantity: number; }
+
+/** Cerrar compra (artboard Cerrar), ruta /lists/:id/checkout. */
+@Component({
+  selector: 'mc-checkout-page',
+  imports: [FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, McCheckRow, McAvatar, McSheet, McSkeletons, McState, CentsPipe],
+  template: `<ion-header><ion-toolbar style="--background:var(--mc-bg);padding-top:env(safe-area-inset-top)">
+      <ion-buttons slot="start"><ion-back-button [defaultHref]="'/lists/' + id()" text="Lista" icon="chevron-back" style="--color:var(--mc-accent);font-weight:700;text-transform:none"></ion-back-button></ion-buttons>
+    </ion-toolbar></ion-header>
+    <ion-content>
+      <div class="mc-page" style="padding-top:8px;padding-bottom:140px">
+        <div class="mc-stack-12">
+          <h1 class="mc-title-24">{{ t.title }}</h1>
+          <p class="mc-muted" style="margin:0">{{ t.subtitle }}</p>
+        </div>
+        @if (loading()) { <mc-skeletons [count]="4" /> }
+        @else if (error()) { <mc-state icon="alert-circle-outline" [message]="error()" [actionLabel]="common.retry" (action)="load()" /> }
+        @else if (lines().length === 0) { <mc-state icon="basket-outline" [message]="lists.itemsEmpty" /> }
+        @else {
+          <div class="mc-stack-12">
+            @for (l of lines(); track l.item.id; let i = $index) {
+              <mc-check-row [name]="l.item.product.name" [unitCents]="l.item.product.unitPriceCents"
+                [checked]="l.checked" (checkedChange)="patch(i, { checked: $event })" [quantity]="l.quantity" (quantityChange)="patch(i, { quantity: $event })" />
+            }
+          </div>
+          <div class="mc-info-card mc-row">
+            <label for="ship" style="flex:1" class="mc-row-title">{{ t.shipping }}</label>
+            <input id="ship" class="mc-input" style="width:110px;text-align:right" inputmode="decimal" [ngModel]="shipping()" (ngModelChange)="shipping.set($event)" name="ship" placeholder="0,00" aria-label="Gastos de envío en euros" /> €
+          </div>
+          <button type="button" class="mc-info-card mc-row pays" (click)="payerOpen.set(true)" aria-haspopup="dialog">
+            <span class="mc-row-title" style="flex:1">{{ t.pays }}</span>
+            @if (payer(); as p) { <mc-avatar [initial]="p.initial" [color]="p.color" [label]="p.name" /><span class="mc-row-title">{{ p.name }}</span> }
+            <ion-icon name="chevron-down" aria-hidden="true"></ion-icon>
+          </button>
+          @if (error2()) { <div class="mc-error-text" role="alert">{{ error2() }}</div> }
+        }
+      </div>
+    </ion-content>
+
+    @if (!loading() && !error() && lines().length) {
+      <div class="bar">
+        <div><div class="mc-summary-label">{{ t.total }}</div><div class="total">{{ totalCents() | cents }}</div></div>
+        <button type="button" class="mc-btn-primary" style="width:auto;flex:1;max-width:240px" [disabled]="busy() || !anyChecked()" (click)="confirm()">{{ t.confirm }}</button>
+      </div>
+    }
+
+    <mc-sheet [open]="payerOpen()" [initial]="0.5" (closed)="payerOpen.set(false)">
+      <h2 class="mc-sheet-title">{{ t.pays }}</h2>
+      @for (m of members(); track m.userId) {
+        <button type="button" class="mc-row pick" [class.on]="m.userId === payerId()" (click)="payerId.set(m.userId); payerOpen.set(false)">
+          <mc-avatar [initial]="m.initial" [color]="m.color" [label]="m.name" /><span class="mc-row-title" style="flex:1;text-align:left">{{ m.name }}</span>
+          @if (m.userId === payerId()) { <ion-icon name="checkmark" aria-hidden="true"></ion-icon> }
+        </button>
+      }
+    </mc-sheet>`,
+  styles: `.pays{text-align:left;border:0;width:100%;color:var(--mc-text);font-family:var(--mc-font);cursor:pointer;min-height:56px;box-sizing:border-box}
+    .bar{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--mc-bg);border-top:1px solid var(--mc-divider)}
+    .total{font-size:22px;font-weight:700}
+    .pick{background:none;border:0;min-height:48px;color:var(--mc-text);font-family:var(--mc-font);cursor:pointer;width:100%;border-radius:12px;padding:4px 8px}
+    .pick.on{background:var(--mc-surface-2)}`,
+})
+export class CheckoutPage implements OnInit {
+  protected readonly t = S.checkout;
+  protected readonly common = S.common;
+  protected readonly lists = S.lists;
+  private readonly itemsApi = inject(ItemsApi);
+  private readonly ordersApi = inject(OrdersApi);
+  private readonly listsApi = inject(ListsApi);
+  private readonly meSvc = inject(MeService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(Toast);
+
+  id = input.required<string>();
+  lines = signal<Line[]>([]);
+  members = signal<MemberView[]>([]);
+  shipping = signal('');
+  payerId = signal<number | null>(null);
+  payerOpen = signal(false);
+  loading = signal(true); error = signal(''); error2 = signal(''); busy = signal(false);
+
+  payer = computed(() => this.members().find((m) => m.userId === this.payerId()) ?? null);
+  anyChecked = computed(() => this.lines().some((l) => l.checked));
+  shippingCents = computed(() => centsFromEuros(this.shipping() || '0'));
+  /** Total = líneas marcadas + envío. Solo para mostrar: el backend recalcula al guardar. */
+  totalCents = computed(() => this.lines().filter((l) => l.checked && hasReliablePrice(l.item.product)).reduce((s, l) => s + l.quantity * l.item.product.unitPriceCents, 0) + this.shippingCents());
+
+  ngOnInit() { this.load(); }
+
+  async load() {
+    this.loading.set(true); this.error.set('');
+    try {
+      const id = Number(this.id());
+      const [items, members, me] = await Promise.all([this.itemsApi.list(id), this.listsApi.members(id), this.meSvc.load()]);
+      this.members.set(toMemberViews(members));
+      this.payerId.set(me.id); // por defecto, quien cierra la compra
+      this.lines.set(items.filter((i) => i.state === 'active').map((item) => ({ item, checked: true, quantity: item.quantity })));
+    } catch (e) { this.error.set(e instanceof ApiError ? e.userMessage : S.common.generic); }
+    finally { this.loading.set(false); }
+  }
+
+  patch(i: number, p: Partial<Line>) { this.lines.update((ls) => ls.map((l, idx) => (idx === i ? { ...l, ...p } : l))); }
+
+  async confirm() {
+    if (!this.anyChecked() || this.payerId() == null) return;
+    this.busy.set(true); this.error2.set('');
+    try {
+      await this.ordersApi.create(Number(this.id()), {
+        paidBy: this.payerId()!, shippingCents: this.shippingCents(),
+        lines: this.lines().filter((l) => l.checked).map((l) => ({ itemId: l.item.id, quantity: l.quantity })),
+      });
+      await this.router.navigate(['/lists', this.id()], { queryParams: { tab: 'pedidos' }, replaceUrl: true });
+      this.toast.show(S.checkout.saved);
+    } catch (e) { this.error2.set(e instanceof ApiError ? e.userMessage : S.common.generic); }
+    finally { this.busy.set(false); }
+  }
+}

@@ -1,0 +1,114 @@
+# MercaCount — frontend
+
+Angular 22 + Ionic 9 + Capacitor 9 (standalone components y signals). Web, PWA y Android con una sola base de código.
+Plan de desarrollo: `docs/plan-frontend.md`. Referencia de la API del backend: `API.md` del repositorio del backend (ver `docs/backend/LEEME.md`).
+
+## 1. Arrancar
+
+```bash
+npm install
+npm run start:api   # backend simulado en http://localhost:8080 (opcional)
+npm start           # http://localhost:4200
+npm run build:prod  # build de producción (incluye service worker)
+```
+
+Para probar desde un móvil en la misma red (el backend también debe arrancarse con `--server.address=0.0.0.0`):
+
+```bash
+npm start -- --host 0.0.0.0
+# abre http://<IP-DE-TU-PC>:4200 desde el móvil
+```
+
+- Con el backend real no hace falta `start:api`. En desarrollo la URL de la API se resuelve al mismo host desde el que se abre la web (`src/environments/environment.ts`), apuntando al puerto `8080`.
+- `tools/fake-api.mjs` imita los contratos del plan (sección 5.11) y de `API.md`: errores en texto plano, `403` vacío con token caducado, `500 User is disabled`, `503` mientras «descarga» el catálogo (8 s tras fijar el código postal). Al registrarte imprime en consola el enlace de confirmación del email.
+- CORS: Capacitor 6+ sirve la app desde `https://localhost` en Android. Añádelo a `CORS_ALLOWED_ORIGINS` del backend o descomenta `androidScheme: 'http'` en `capacitor.config.ts`. Añade también el dominio donde publiques la web/PWA.
+
+## 2. Android
+
+Capacitor 9 exige **Node ≥ 24**.
+
+```bash
+npx cap add android
+npm run assets          # iconos, icono adaptativo y pantallas de carga desde ./assets
+npm run cap:sync        # ng build + cap sync android
+npm run cap:open
+```
+
+## 3. Estado por fases
+
+| Fase | Estado |
+| --- | --- |
+| F0 proyecto, tema, estructura, entornos, HTTP | Hecho |
+| F1 auth con interceptor de refresh | Hecho: login, registro, revisa correo, confirmar email, `/join/:code` |
+| F2 perfil, código postal, listas, miembros, invitaciones | Hecho |
+| F3 buscador de catálogo (carga, 503, sin código postal) | Hecho |
+| F4 artículos y recurrentes | Hecho: `ItemsApi` contra el backend real |
+| F5 cerrar compra, entrega por persona, saldos | Hecho: `OrdersApi` y `BalancesApi` contra el backend real |
+| F6 PWA, Android, push | PWA (manifest + service worker en producción) y config de Capacitor listos; Android sin generar; push pendiente |
+
+**Tiempo real:** los cambios de artículos y pedidos se reciben por WebSocket STOMP (`RealtimeService`, sin dependencias)
+y se aplican al instante en todas las sesiones de la lista. El backend emite `items` y `orders`; el frontend recarga por HTTP.
+
+## 4. Qué incluye
+
+- Pantallas: login, registro, revisa tu correo, email confirmado, invitación sin sesión, mis listas, nueva lista, lista creada e invitar, detalle de lista (Lista, Recurrentes, Pedidos con vista «Por persona», Saldos), añadir producto, cerrar compra, miembros e invitaciones, perfil.
+- Recurrentes: editar, borrar y **«Añadir ya»** (hace que un recurrente programado aparezca en la lista ahora, sin esperar a su fecha; por ahora solo en la API simulada). Pausar queda para después.
+- Sesión: `AuthService` guarda token y refreshToken (localStorage en web, Capacitor Preferences en nativo). `authInterceptor` añade el Bearer a `/api/**` salvo `/api/auth/**` y, ante un 403 con cuerpo vacío, renueva **una sola vez** con una promesa compartida y repite la petición. Un 401 en el refresh cierra la sesión.
+- Errores: `errorInterceptor` lee siempre el texto plano y `core/i18n/api-error.ts` traduce los mensajes conocidos de `API.md` al español; los desconocidos muestran «Algo ha ido mal. Inténtalo de nuevo.». Los nombres exactos de los mensajes pueden variar: la comparación es por fragmento.
+- Importes en céntimos enteros; el pipe `cents` divide solo al mostrar.
+- Tema oscuro por defecto; claro y Sistema en Perfil. Tokens CSS en `src/styles.scss`. Fuente Nunito autoalojada (`@fontsource/nunito`).
+- A partir de 1024 px, la lista de listas se muestra como panel izquierdo de 380 px.
+- Sin modo offline: sin red aparece el aviso «Sin conexión. MercaCount necesita internet para funcionar.»
+- Textos en `src/app/core/i18n/strings.ts` para poder traducir más adelante.
+
+## 5. Estructura
+
+```
+src/app/
+  core/       sesión (AuthService), interceptores, clientes de API, guards, almacenamiento, textos, modelos
+  shared/     componentes mc-* (tile, avatar, card-row, fab, stepper, segment, check-row, sheet, state…) y pipe cents
+  features/   auth, lists, members, catalog, items, checkout, profile, tabs
+tools/        fake-api.mjs (backend simulado)
+docs/         plan-frontend.md, backend/
+assets/       fuentes de iconos y splash para @capacitor/assets
+```
+
+## 6. Pendiente y dudas
+
+### Dudas abiertas
+- **Precios a granel** (fruta, carne, pescado): el plan y `API.md` dicen que no se calculen costes con ellos hasta verificarlos, pero no se sabe cómo detectarlos con los datos del catálogo. `hasReliablePrice()` en `core/models/split.ts` devuelve siempre `true`. Hay que decidir el criterio (categoría, `referenceFormat`…) y verificarlo con una respuesta real de Mercadona.
+- **Invitación al crear la lista:** se genera sola (como especifica el plan) en vez de con un botón «Invitar» y selector de validez. Por confirmar.
+- **Artículos desmarcados al cerrar compra:** se quedan en la lista y no se cobran; los recurrentes desmarcados no se reprograman. Por confirmar.
+- **Tarjetas de lista sin avatares:** `ListResponse` solo trae `memberCount`. Si se quieren avatares, hay que ampliar la API.
+
+### Backend (Fases 3 y 4, aún no existen)
+- Artículos, recurrentes, pedidos y saldos: los contratos `ListItem`, `Order` y `Balance` de la sección 5.9 son propuestas a confirmar al diseñar el backend.
+- «Añadir ya» y el reparto de saldos (partes iguales; envío entre todos los miembros; céntimos sobrantes a los primeros) son decisiones del frontend simulado: el backend real tendrá que implementarlas o decidir otra regla.
+- Notificaciones push: `POST /api/me/device-token` solo guarda el token, aún no se envían avisos. Falta integrar FCM en el frontend (F6).
+
+### Comportamientos del backend a confirmar con peticiones reales (⚠️ de `API.md`)
+El backend no estaba compilado ni probado al escribir esto.
+- Login sin email verificado: hoy responde `500` con «User is disabled»; el frontend muestra la variante «Confirma tu email para entrar» y «Reenviar correo» (vuelve a llamar a `POST /api/auth/register`).
+- Token de acceso caducado: `403` con cuerpo vacío en vez de `401`; el interceptor depende de esto. Conviene corregirlo en el backend y simplificar el interceptor.
+- JSON mal formado, parámetro que falta o método incorrecto dan `500` en vez de `400`/`405`.
+- Fechas en ISO-8601 UTC y nombres exactos de los mensajes de error.
+- Un producto puede seguir devuelto aunque Mercadona ya no lo venda (la API no expone ese estado). Por eso donde el wireframe decía «Agotado», la app dice «No entra en este pedido».
+- Ejecutar `./mvnw test` y levantar el backend con Docker antes de dar la F1 por cerrada.
+
+### Diseño
+- **Tema claro:** solo propuesto en tokens (crema y tomate); no está dibujado en los wireframes. Hay que revisar contrastes (objetivo 4,5:1).
+- Los iconos de la barra de pestañas no están dibujados en los wireframes (se usan Ionicons).
+- El botón «+» es un componente propio, no `ion-fab`, y los botones primario y de contorno son clases CSS (`mc-btn-primary`, `mc-btn-outline`, `mc-pill-button`), no componentes.
+- En el detalle de lista se deja hueco a la derecha del «+» (`reserveRight`) para que su etiqueta no choque con «Cerrar compra»; ajústalo si cambias textos o anchos.
+- El chevron de la tarjeta resumen de Saldos no se implementa (el MVP solo calcula saldos).
+
+### Android / publicación
+- Generar la plataforma Android (requiere Node ≥ 24) y probar en un teléfono real: áreas seguras y barra de estado (`env(safe-area-inset-*)`), teclado y `https://localhost` frente a CORS.
+- Login con Google: funciona en web con Google Identity Services si rellenas `googleClientId` en el environment; en Android nativo queda para después y el botón se oculta.
+- Hosting y dominio sin decidir (hoy `apiUrl` de producción es un marcador).
+- Términos de uso de Mercadona para una app pública.
+- Antes de abrirla al público: revisar la política de privacidad (todos los miembros ven el email de los demás).
+
+### Calidad
+- No hay pruebas unitarias ni E2E en el repositorio; se comprobó a mano el flujo completo contra `tools/fake-api.mjs` (registro, confirmación, login, listas, invitación, búsqueda, recurrentes, cierre de compra y saldos).
+- Falta probar el refresco de token con expiraciones reales y la invitación con dos usuarios distintos (`/join/:code`) contra el backend real.

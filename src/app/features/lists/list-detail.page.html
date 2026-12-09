@@ -1,0 +1,136 @@
+<ion-header [translucent]="false">
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/lists" text="Listas" icon="chevron-back"></ion-back-button></ion-buttons>
+    <ion-buttons slot="end">
+      <button type="button" class="icon-btn" aria-label="Buscar en la lista" (click)="searching.set(!searching()); filter.set('')"><ion-icon name="search-outline" aria-hidden="true"></ion-icon></button>
+      <button type="button" class="icon-btn" aria-label="Más opciones" (click)="menu()"><ion-icon name="ellipsis-horizontal" aria-hidden="true"></ion-icon></button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="mc-page mc-page--with-fab" style="padding-top:8px">
+    @if (loading()) { <mc-skeletons [count]="4" /> }
+    @else if (error()) { <mc-state icon="alert-circle-outline" [message]="error()" [actionLabel]="s.common.retry" (action)="load()" /> }
+    @else if (list(); as l) {
+      <div class="head">
+        <mc-tile [initial]="listInitial()" />
+        <h1 class="mc-list-title">{{ l.name }}</h1>
+        <mc-avatar-row [members]="members()" />
+      </div>
+
+      <mc-segment [options]="options" [value]="current()" (valueChange)="go($event)" ariaLabel="Secciones de la lista" />
+
+      @switch (current()) {
+        @case ('lista') {
+          <div class="summary">
+            <div><div class="mc-summary-label">{{ t.mine }}</div><div class="mc-amount">{{ mineCents() | cents }}</div></div>
+            <div class="r"><div class="mc-summary-label">{{ t.total }}</div><div class="mc-amount">{{ totalCents() | cents }}</div></div>
+          </div>
+          @if (searching()) {
+            <input class="mc-input" type="search" [ngModel]="filter()" (ngModelChange)="filter.set($event)" name="filter" [placeholder]="t.searchPlaceholder" aria-label="Filtrar artículos" />
+          }
+          <p class="mc-section-label">{{ t.now }}</p>
+          @if (activeAll().length === 0) {
+            <mc-state icon="basket-outline" [message]="s.lists.itemsEmpty" />
+          } @else {
+            <div class="mc-stack-12">
+              @for (i of shown(); track i.id) {
+                <ion-item-sliding (ionSwipe)="removeItem(i)">
+                  <ion-item lines="none">
+                    <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="editing.set(i)" (keydown.enter)="editing.set(i)">
+                      <mc-tile slot="start" [src]="i.product.imageUrl" [initial]="i.product.name.charAt(0)" />
+                      <span class="mc-row-title">{{ i.product.name }}</span>
+                      <span class="mc-secondary">{{ t.addedBy(nameOf(i.addedBy), i.quantity) }}</span>
+                      <span slot="end" class="amount"><span class="mc-row-title">{{ i.quantity * i.product.unitPriceCents | cents }}</span><span class="mc-secondary">{{ freq(i) }}</span></span>
+                    </mc-card-row>
+                  </ion-item>
+                  <ion-item-options side="end"><ion-item-option expandable (click)="removeItem(i)">{{ s.common.delete }}</ion-item-option></ion-item-options>
+                </ion-item-sliding>
+              }
+            </div>
+          }
+        }
+        @case ('recurrentes') {
+          @if (recurring().length === 0) { <mc-state icon="repeat-outline" [message]="s.recurring.empty" /> }
+          @else {
+            <div class="mc-stack-12">
+              @for (i of recurring(); track i.id) {
+                <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="editing.set(i)" (keydown.enter)="editing.set(i)">
+                  <mc-tile slot="start" [src]="i.product.imageUrl" [initial]="i.product.name.charAt(0)" />
+                  <span class="mc-row-title">{{ i.product.name }}</span>
+                  <span class="mc-secondary">{{ freq(i) }} · {{ nextText(i) }}</span>
+                  @if (i.state === 'scheduled') { <button type="button" class="mc-link add-now" (click)="$event.stopPropagation(); activateNow(i)" (keydown.enter)="$event.stopPropagation()">{{ s.recurring.addNow }}</button> }
+                  <span slot="end" class="amount"><span class="mc-row-title">{{ i.quantity * i.product.unitPriceCents | cents }}</span><span class="mc-secondary">x{{ i.quantity }}</span></span>
+                </mc-card-row>
+              }
+            </div>
+          }
+        }
+        @case ('pedidos') {
+          @if (tabLoading()) { <mc-skeletons [count]="3" /> }
+          @else if (orders().length === 0) { <mc-state icon="basket-outline" [message]="s.orders.empty" /> }
+          @else {
+            <div class="mc-stack-12">
+              @for (o of orders(); track o.id) {
+                <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="openOrder.set(o)" (keydown.enter)="openOrder.set(o)">
+                  <span class="mc-row-title">{{ date(o.createdAt) }}</span>
+                  <span class="mc-secondary">{{ s.orders.paidBy(nameOf(o.paidBy)) }}</span>
+                  <span slot="end" class="mc-row-title">{{ o.totalCents | cents }}</span>
+                </mc-card-row>
+              }
+            </div>
+          }
+        }
+        @case ('saldos') {
+          @if (tabLoading()) { <mc-skeletons [count]="3" /> }
+          @else if (orders().length === 0) { <mc-state icon="cash-outline" [message]="s.balances.empty" /> }
+          @else {
+            <div class="mc-card-row-like">
+              <mc-card-row>
+                <span slot="start" class="icon-circle"><ion-icon name="cash-outline" aria-hidden="true"></ion-icon></span>
+                <span class="mc-row-title">{{ summaryText() }}</span>
+                @if (summarySub()) { <span class="mc-secondary">{{ summarySub() }}</span> }
+              </mc-card-row>
+            </div>
+            <p class="mc-section-label">{{ s.balances.label }}</p>
+            <div class="mc-stack-12">
+              @for (b of balanceRows(); track b.userId) {
+                <mc-card-row>
+                  <mc-avatar slot="start" [initial]="b.member?.initial ?? '?'" [color]="b.member?.color ?? '#B7ECC5'" [label]="b.member?.name ?? ''" />
+                  <span class="mc-row-title">{{ b.member?.name }} @if (b.isMe) { <span class="mc-secondary">{{ s.common.you }}</span> }</span>
+                  <span slot="end" [class.pos]="b.balanceCents > 0" [class.neg]="b.balanceCents < 0" [class.mc-row-title]="b.balanceCents === 0">{{ absFmt(b.balanceCents) }}</span>
+                </mc-card-row>
+              }
+            </div>
+          }
+        }
+      }
+    }
+  </div>
+</ion-content>
+
+@if (list() && current() === 'lista') {
+  <mc-fab [label]="t.addProduct" [reserveRight]="172" (pressed)="add()" />
+  <button type="button" class="mc-pill-button pill" [disabled]="activeAll().length === 0" (click)="checkout()">{{ t.checkout }}</button>
+} @else if (list() && current() === 'recurrentes') {
+  <mc-fab [label]="t.addProduct" (pressed)="add()" />
+}
+
+<mc-item-sheet [open]="!!editing()" [product]="editing()?.product ?? null" [item]="editing()" [members]="members()" [meId]="meId()"
+  (submitted)="saveEdit($event)" (remove)="removeItem(editing()!)" (activate)="activateNow(editing()!)" (closed)="editing.set(null)" />
+
+<mc-sheet [open]="!!openOrder()" [initial]="1" (closed)="openOrder.set(null)">
+  @if (openOrder(); as o) {
+    <h2 class="mc-sheet-title">{{ date(o.createdAt) }} · {{ o.totalCents | cents }}</h2>
+    <p class="mc-secondary" style="margin:0">{{ s.orders.paidBy(nameOf(o.paidBy)) }} · {{ s.orders.byPerson }}</p>
+    @for (sec of sections(); track sec.member.userId) {
+      <div class="sec">
+        <div class="mc-row"><mc-avatar [initial]="sec.member.initial" [color]="sec.member.color" [label]="sec.member.name" /><span class="mc-row-title">{{ sec.member.name }}</span></div>
+        @for (l of sec.lines; track $index) { <div class="line"><span>{{ l.name }} · x{{ l.quantity }}</span><span>{{ l.cents | cents }}</span></div> }
+        @if (sec.shippingCents) { <div class="line"><span>{{ s.orders.shipping }}</span><span>{{ sec.shippingCents | cents }}</span></div> }
+        <div class="sub"><span>{{ s.orders.subtotal }}</span><span>{{ sec.subtotal | cents }}</span></div>
+      </div>
+    }
+  }
+</mc-sheet>

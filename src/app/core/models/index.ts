@@ -1,0 +1,37 @@
+// Tipos que parten de API.md del backend (5.11 del plan).
+export interface AuthResponse {
+  token: string; refreshToken: string; tokenType: 'Bearer';
+  expiresInMs: number; refreshExpiresInMs: number; email: string;
+}
+export interface Me { id: number; email: string; displayName: string | null; postalCode: string | null; emailVerified: boolean; }
+export interface ShoppingList { id: number; name: string; defaultStore: string; createdBy: number; createdAt: string; memberCount: number; }
+export interface Member { userId: number; email: string; displayName: string | null; joinedAt: string; }
+export interface Invitation { id: number; code: string; link: string; expiresAt: string; revoked: boolean; }
+export interface Product {
+  id: number; externalId: string; name: string; packaging: string | null; category: string | null;
+  unitPriceCents: number; referencePriceCents: number | null; referenceFormat: string | null; imageUrl: string | null;
+}
+export interface ProductPage { items: Product[]; page: number; size: number; total: number; }
+
+// Contratos propuestos (5.9): aún no existen en el backend.
+export type RecurrenceUnit = 'day' | 'week' | 'month' | 'year';
+export interface Recurrence { every: number; unit: RecurrenceUnit; }
+export interface ListItem {
+  id: number;
+  product: Product;
+  quantity: number;
+  kind: 'once' | 'recurring';
+  recurrence: Recurrence | null;
+  nextAppearance: string | null;
+  state: 'scheduled' | 'active';
+  addedBy: number;
+  participantIds: number[];
+}
+export interface NewItem {
+  product: Product; quantity: number;
+  kind: 'once' | 'recurring'; recurrence: Recurrence | null; participantIds: number[];
+}
+export interface OrderLine { productId: number; name: string; quantity: number; unitPriceCents: number; participantIds: number[]; }
+export interface Order { id: number; createdAt: string; paidBy: number; shippingCents: number; totalCents: number; lines: OrderLine[]; }
+export interface NewOrder { paidBy: number; shippingCents: number; lines: { itemId: number; quantity: number }[]; }
+export interface Balance { userId: number; balanceCents: number; }

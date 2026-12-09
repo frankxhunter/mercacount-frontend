@@ -1,0 +1,102 @@
+/** Todos los textos de la app, en un solo sitio para poder traducir más adelante (5.7). */
+export const S = {
+  common: {
+    retry: 'Reintentar', cancel: 'Cancelar', save: 'Guardar', delete: 'Borrar', undo: 'Deshacer', close: 'Cerrar',
+    generic: 'Algo ha ido mal. Inténtalo de nuevo.',
+    offline: 'Sin conexión. MercaCount necesita internet para funcionar.',
+    you: 'Yo',
+  },
+  errors: {
+    notFoundCode: 'Ese código no existe',
+    inviteInvalid: 'La invitación ha caducado o se ha revocado',
+    badCredentials: 'Email o contraseña incorrectos',
+    tooMany: 'Demasiados intentos. Espera un minuto.',
+    emailTaken: 'Ese email ya está registrado',
+    confirmEmail: 'Confirma tu email',
+    postalInvalid: 'Ese código postal no vale',
+    noDelivery: 'Mercadona no reparte en ese código postal',
+    onlyCreator: 'Solo el creador de la lista puede hacer eso',
+    useLeave: 'Para abandonar la lista usa «Salir de la lista»',
+    memberGone: 'Esa persona ya no es miembro',
+    passwordInvalid: 'Revisa la contraseña',
+    nameInvalid: 'Revisa el nombre',
+    checkData: 'Revisa los datos',
+    catalogDown: 'Mercadona no responde ahora mismo. Inténtalo en un rato.',
+  },
+  lists: {
+    tagline: 'Aquí empieza la compra (y las discusiones).',
+    members: (n: number) => (n === 1 ? '1 miembro' : `${n} miembros`),
+    emptyList: 'lista vacía, qué paz',
+    empty: 'Aún no tienes listas. Crea la primera y empieza a repartir la compra.',
+    join: 'Unirme con código', newList: 'Nueva lista', joinButton: 'Unirme', codeLabel: 'Código de invitación',
+    pickOne: 'Elige una lista a la izquierda o crea una nueva.',
+    itemsEmpty: 'Tu lista está más vacía que la nevera un domingo. Añade el primer producto.',
+  },
+  detail: {
+    tabs: ['Lista', 'Recurrentes', 'Pedidos', 'Saldos'],
+    mine: 'Mis artículos', total: 'Total lista', now: 'En la lista ahora',
+    addProduct: 'Añadir producto', checkout: 'Cerrar compra',
+    once: 'puntual', addedBy: (name: string, qty: number) => `Añadido por ${name} · x${qty}`,
+    menu: { members: 'Miembros e invitaciones', rename: 'Renombrar lista', leave: 'Salir de la lista', delete: 'Borrar lista' },
+    searchPlaceholder: 'Filtrar artículos…',
+    removed: (name: string) => `Quitado: ${name}`,
+  },
+  add: {
+    title: 'Añadir producto', search: 'Buscar en el catálogo…', quantity: 'Cantidad', once: 'Puntual', recurring: 'Recurrente',
+    repeatsEvery: 'Se repite cada', forWhom: '¿Para quién?', add: 'Añadir a la lista', save: 'Guardar cambios',
+    added: (n: string) => `Añadido: ${n}`,
+    postalTitle: 'Antes de buscar, dinos tu código postal', postalPlaceholder: '08201', postalSave: 'Guardar código postal',
+    preparing: 'Preparando el catálogo de tu zona', preparingJoke: 'Esto tarda un poco la primera vez; ve poniendo la cafetera.',
+    noResults: (q: string) => `No encontramos «${q}». Prueba con otra palabra.`,
+    units: { day: 'días', week: 'semanas', month: 'meses', year: 'años' } as Record<string, string>,
+    everyLabel: (n: number, u: string) => {
+      const one: Record<string, string> = { day: 'cada día', week: 'cada semana', month: 'cada mes', year: 'cada año' };
+      const many: Record<string, string> = { day: 'días', week: 'semanas', month: 'meses', year: 'años' };
+      return n === 1 ? one[u] : `cada ${n} ${many[u]}`;
+    },
+  },
+  checkout: {
+    title: 'Cerrar compra', subtitle: 'Desmarca lo que no ha llegado y ajusta cantidades.', shipping: 'Gastos de envío', pays: 'Paga',
+    total: 'Total', confirm: 'Confirmar pedido', notIn: 'No entra en este pedido', saved: 'Pedido guardado. A repartir.',
+  },
+  create: {
+    title: 'Nueva lista', subtitle: 'Ponle un nombre que todos entiendan (nada de «Lista 1»).', create: 'Crear lista', placeholder: 'Casa',
+    storeTitle: 'Tienda: Mercadona', storeText: 'Los productos y precios dependen de tu código postal.',
+  },
+  invite: {
+    created: (n: string) => `¡Lista «${n}» creada!`, subtitle: 'Ahora invita a quien comparta la compra contigo.',
+    link: 'Enlace de invitación', copy: 'Copiar enlace', copied: 'Enlace copiado', share: 'Compartir…', dictate: 'O dicta el código',
+    expires: (n: number) => `Caduca en ${n} ${n === 1 ? 'día' : 'días'} y sirve para varias personas.`,
+    onlyYou: 'Solo tú, por ahora', goToList: 'Ir a la lista',
+  },
+  balances: {
+    owed: (a: string) => `Te deben ${a}`, owe: (a: string) => `Debes ${a}`, even: 'Estás en paz', label: 'Saldos',
+    empty: 'Aún no hay pedidos, así que nadie debe nada. Disfrútalo.',
+  },
+  orders: { empty: 'Todavía no hay pedidos. Cierra una compra y aparecerá aquí.', paidBy: (n: string) => `Pagó ${n}`, byPerson: 'Por persona', byOrder: 'Por pedido', subtotal: 'Subtotal', shipping: 'Envío' },
+  recurring: { addNow: 'Añadir ya', addedNow: (n: string) => `En la lista ahora: ${n}`, empty: 'Sin recurrentes. Lo que se acaba cada mes, aquí no se te olvida.', next: (d: string) => `Próxima: ${d}` },
+  auth: {
+    loginTitle: 'Bienvenido de nuevo', loginSubtitle: 'Entra para ver qué falta en la nevera.', email: 'Email', password: 'Contraseña',
+    show: 'Mostrar', hide: 'Ocultar', enter: 'Entrar', or: 'o', google: 'Continuar con Google', firstTime: '¿Primera vez?', createAccount: 'Crear cuenta',
+    unverifiedTitle: 'Confirma tu email para entrar', unverifiedText: 'Te enviamos un enlace al registrarte.', resend: 'Reenviar correo',
+    registerTitle: 'Crea tu cuenta', registerSubtitle: 'Dos minutos y a repartir la compra.', haveAccount: '¿Ya tienes cuenta?',
+    rules: ['8 a 20 caracteres', 'Una minúscula y una mayúscula', 'Un número', 'Un símbolo (el guion bajo no cuenta)', 'Sin espacios'],
+    checkTitle: 'Revisa tu correo', checkNote: 'El enlace caduca en 24 horas. Mira también en spam (a veces se esconde).',
+    resendIn: (s: number) => `Reenviar correo en ${s} s`, otherEmail: 'Usar otro email', backToLogin: 'Volver a entrar',
+    confirmedTitle: '¡Email confirmado!', confirmedText: 'Ya puedes entrar y crear tu primera lista.',
+    badLinkTitle: 'Este enlace ya no vale', badLinkText: 'Puede haber caducado (duran 24 horas) o ya se usó. Si ya confirmaste tu email, prueba a entrar.',
+    backToRegister: 'Volver a registrarme', invitedTitle: 'Te han invitado a una lista', invitedSubtitle: 'Entra o crea tu cuenta y te unimos en cuanto termines.',
+    emailInvalid: 'Revisa el formato del email',
+  },
+  profile: {
+    title: 'Perfil', displayName: 'Nombre visible', postal: 'Código postal', theme: 'Tema', themes: { system: 'Sistema', dark: 'Oscuro', light: 'Claro' },
+    logout: 'Cerrar sesión', saved: 'Guardado', catalogPreparing: 'Preparando el catálogo de tu zona.', catalogReady: 'Catálogo listo.',
+    postalHelp: 'Con tu código postal buscamos los productos y precios de tu zona.',
+  },
+  members: {
+    title: 'Miembros e invitaciones', members: 'Miembros', invitations: 'Invitaciones activas', create: 'Crear invitación', validDays: 'Validez (días)',
+    remove: 'Quitar', revoke: 'Revocar', leaveConfirm: '¿Salir de esta lista?', deleteConfirm: '¿Borrar la lista para todos?', creator: 'Creador',
+    renameTitle: 'Renombrar lista',
+  },
+  tabs: { lists: 'Listas', profile: 'Perfil' },
+};
