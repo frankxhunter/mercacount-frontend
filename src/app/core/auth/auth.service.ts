@@ -16,6 +16,7 @@ export class AuthService {
   private token: string | null = null;
   private refreshToken: string | null = null;
   private refreshing: Promise<string> | null = null;
+  private expiring = false;
 
   readonly email = signal<string | null>(null);
   readonly loggedIn = computed(() => this.email() !== null);
@@ -27,6 +28,23 @@ export class AuthService {
   }
 
   get accessToken() { return this.token; }
+
+  /** true si no hay token o si su `exp` ya pasó (con un pequeño margen por desfase de reloj). */
+  isAccessTokenExpired(skewMs = 10_000): boolean {
+    return this.token === null || this.expired(this.token, skewMs);
+  }
+
+  /** Decodifica el `exp` del JWT sin dependencias externas. */
+  private expired(token: string, skewMs = 0): boolean {
+    try {
+      const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = payload.padEnd(Math.ceil(payload.length / 4) * 4, '=');
+      const json = JSON.parse(atob(padded)) as { exp?: number };
+      return typeof json.exp === 'number' && json.exp * 1000 <= Date.now() + skewMs;
+    } catch {
+      return false;
+    }
+  }
 
   async login(email: string, password: string) {
     const res = await firstValueFrom(this.http.post<AuthResponse>(apiUrl('/auth/login'), { email, password }));
@@ -59,7 +77,9 @@ export class AuthService {
     this.refreshing = firstValueFrom(this.http.post<AuthResponse>(apiUrl('/auth/refresh'), { refreshToken: current }))
       .then(async (res) => { await this.save(res); return res.token; })
       .catch(async (err) => {
-        if (err instanceof ApiError && err.status === 401) await this.expire();
+        // Cualquier rechazo de autenticación (401/403) invalida la sesión: no se puede recuperar.
+        // Un fallo de red (status 0) se propaga sin borrar la sesión, para poder reintentar luego.
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) await this.expire();
         throw err;
       })
       .finally(() => { this.refreshing = null; });
@@ -72,11 +92,17 @@ export class AuthService {
     await this.expire();
   }
 
-  /** Cierra la sesión localmente y lleva al login. */
-  private async expire() {
-    this.token = null; this.refreshToken = null; this.email.set(null);
-    await Promise.all([this.store.remove('token'), this.store.remove('refreshToken'), this.store.remove('email')]);
-    this.router.navigateByUrl('/login', { replaceUrl: true });
+  /** Cierra la sesión localmente y lleva al login. Público para que el interceptor lo fuerce ante un token inválido. */
+  async expire() {
+    if (this.expiring) return;
+    this.expiring = true;
+    try {
+      this.token = null; this.refreshToken = null; this.email.set(null);
+      await Promise.all([this.store.remove('token'), this.store.remove('refreshToken'), this.store.remove('email')]);
+      await this.router.navigateByUrl('/login', { replaceUrl: true });
+    } finally {
+      this.expiring = false;
+    }
   }
 
   private async save(res: AuthResponse) {
