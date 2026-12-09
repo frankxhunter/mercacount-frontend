@@ -49,8 +49,13 @@ function matchScore(name: string, q: string): number {
       <div class="mc-page" style="padding-top:8px">
         <h1 class="mc-title-24">{{ t.title }}</h1>
         <div class="search">
-          <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
-          <input class="mc-input" style="padding-left:42px" type="search" [ngModel]="q()" (ngModelChange)="onType($event)" name="q" [placeholder]="t.search" aria-label="Buscar en el catálogo" [disabled]="needsPostal()" />
+          <ion-icon class="search-icon" name="search-outline" aria-hidden="true"></ion-icon>
+          <input #searchInput class="mc-input" type="search" [ngModel]="q()" (ngModelChange)="onType($event)" name="q" [placeholder]="t.search" aria-label="Buscar en el catálogo" [disabled]="needsPostal()" />
+          @if (q()) {
+            <button type="button" class="search-clear" aria-label="Limpiar búsqueda" (click)="onType(''); searchInput.focus()">
+              <ion-icon name="close-circle-outline" aria-hidden="true"></ion-icon>
+            </button>
+          }
         </div>
 
         @switch (view()) {
@@ -90,7 +95,10 @@ function matchScore(name: string, q: string): number {
       <button type="button" class="mc-btn-primary" [disabled]="postal().length !== 5 || savingPostal()" (click)="savePostal()">{{ t.postalSave }}</button>
     </mc-sheet>`,
   styles: `.search{position:relative;display:flex;align-items:center}
-    .search ion-icon{position:absolute;left:14px;z-index:1;color:var(--mc-text-muted);font-size:18px}`,
+    .search .mc-input{padding-inline:42px 44px}
+    .search .mc-input::-webkit-search-cancel-button{display:none}
+    .search-icon{position:absolute;inset-inline-start:14px;color:var(--mc-text-muted);font-size:18px;pointer-events:none}
+    .search-clear{position:absolute;inset-inline-end:0;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--mc-text-muted);font-size:20px;cursor:pointer}`,
 })
 export class AddProductPage implements OnInit, OnDestroy {
   protected readonly t = S.add;
@@ -144,7 +152,15 @@ export class AddProductPage implements OnInit, OnDestroy {
 
   onType(v: string) {
     this.q.set(v); clearTimeout(this.debounce); clearTimeout(this.retry);
-    if (!v.trim()) { this.view.set('idle'); this.results.set([]); return; }
+    if (!v.trim()) {
+      ++this.seq;
+      this.results.set([]);
+      this.total.set(0);
+      this.page = 0;
+      this.error.set('');
+      this.view.set('idle');
+      return;
+    }
     this.debounce = setTimeout(() => this.search(true), 300); // retardo de 300 ms al escribir
   }
 
