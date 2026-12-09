@@ -30,7 +30,6 @@
   --ion-item-background: var(--mc-surface);
   --ion-toolbar-background: var(--mc-bg);
   --ion-toolbar-color: var(--mc-text);
-  --ion-tab-bar-background: var(--mc-bg);
   --ion-border-color: var(--mc-divider);
 }
 
@@ -58,7 +57,13 @@ body { font-size: 15px; font-weight: 400; }
 ion-content { --background: var(--mc-bg); --color: var(--mc-text); }
 ion-toolbar { --border-width: 0; --background: var(--mc-bg); }
 ion-header::after { display: none; }
-ion-tab-bar { --border: none; border-top: 1px solid var(--mc-divider); height: calc(64px + env(safe-area-inset-bottom)); padding-bottom: 0; }
+ion-tab-bar {
+  --background: var(--mc-bg);
+  --border: none;
+  border-top: 1px solid var(--mc-divider);
+  height: 64px;
+  /* Ionic añade el área segura como relleno bajo los botones. */
+}
 ion-tab-button { --color: var(--mc-text-muted); --color-selected: var(--mc-accent); font-weight: 600; &.tab-selected { font-weight: 700; } }
 ion-toast { --background: var(--mc-surface-2); --color: var(--mc-text); --border-radius: 12px; font-family: var(--mc-font); font-weight: 600; }
 

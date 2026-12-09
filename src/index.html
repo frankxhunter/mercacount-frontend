@@ -20,6 +20,7 @@
       var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.classList.toggle('ion-palette-dark', dark);
       document.documentElement.classList.toggle('mc-light', !dark);
+      document.querySelector('meta[name="theme-color"]').content = dark ? '#141B2E' : '#FFF6EC';
     } catch (e) {}
   </script>
 </head>
