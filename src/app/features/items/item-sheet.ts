@@ -58,9 +58,9 @@ export class ItemSheet {
   closed = output<void>();
 
   quantity = signal(1);
-  kind = signal<string>('once');
+  kind = signal<string>('recurring');
   every = signal(1);
-  unit = signal<RecurrenceUnit>('month');
+  unit = signal<RecurrenceUnit>('week');
   participants = signal<number[]>([]);
 
   constructor() {
@@ -69,9 +69,9 @@ export class ItemSheet {
       if (!this.open()) return;
       const it = this.item();
       this.quantity.set(it?.quantity ?? 1);
-      this.kind.set(it?.kind ?? 'once');
+      this.kind.set(it?.kind ?? 'recurring');
       this.every.set(it?.recurrence?.every ?? 1);
-      this.unit.set(it?.recurrence?.unit ?? 'month');
+      this.unit.set(it ? (it.recurrence?.unit ?? 'month') : 'week');
       const me = this.meId();
       this.participants.set(it?.participantIds ?? (me != null ? [me] : []));
     });
