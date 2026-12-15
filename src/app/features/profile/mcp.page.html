@@ -1,0 +1,136 @@
+<ion-content>
+  <div class="mc-page" [attr.aria-busy]="!!busy()">
+    <nav class="mc-topbar">
+      <a routerLink="/profile" class="mc-link"><ion-icon name="chevron-back" aria-hidden="true" /> Perfil</a>
+      @if (state()) {
+        <button class="mc-link-muted" [disabled]="!!busy()" (click)="load()">
+          <ion-icon name="refresh-outline" aria-hidden="true" /> Actualizar
+        </button>
+      }
+    </nav>
+    <header>
+      <p class="mc-section-label">Integraciones</p>
+      <h1 class="mc-title">MCP para Codex</h1>
+      <p class="mc-muted">Consulta tus listas y prepara el carrito de Mercadona desde Codex.</p>
+    </header>
+
+    @if (state(); as data) {
+      <section class="mc-info-card mc-stack-12" aria-labelledby="access">
+        <div class="mc-row">
+          <span class="symbol"><ion-icon [icon]="keyIcon" aria-hidden="true" /></span>
+          <div class="mc-spacer">
+            <h2 id="access" class="mc-sheet-title">Clave personal</h2>
+            <span class="mc-secondary">{{ data.active ? 'Activa · •••• ' + data.suffix : 'Sin configurar' }}</span>
+          </div>
+          @if (data.active) {
+            <button class="mc-link danger" [disabled]="!!busy()" (click)="remove('key')">Revocar</button>
+          }
+        </div>
+        @if (!data.active) {
+          <p>Al crear la clave se vinculará tu cuenta de MercaCount con una sesión independiente.</p>
+          <p class="mc-secondary email">{{ email() }}</p>
+          <button class="mc-btn-primary" [disabled]="!!busy()" (click)="create()">
+            {{ busy() === 'create' ? 'Vinculando MercaCount…' : 'Generar clave personal' }}
+          </button>
+        } @else if (key()) {
+          <p>Guarda la clave ahora. Solo podrás consultarla hasta que salgas de esta pantalla.</p>
+          <div class="mc-input-wrap">
+            <input class="mc-input secret" aria-label="Clave personal" [type]="visible() ? 'text' : 'password'"
+              readonly autocomplete="off" [value]="key()" (focus)="$any($event.target).select()" />
+            <button class="mc-input-action" (click)="visible.set(!visible())">{{ visible() ? 'Ocultar' : 'Mostrar' }}</button>
+          </div>
+          <div class="actions">
+            <button class="mc-link" (click)="copy(key())"><ion-icon name="copy-outline" aria-hidden="true" /> Copiar clave</button>
+            <button class="mc-link-muted" (click)="forget()">Ya la guardé</button>
+          </div>
+        } @else {
+          <p class="mc-secondary">Si perdiste la clave, revócala y genera otra para volver a conectar tus cuentas.</p>
+        }
+      </section>
+
+      @if (error()) { <p class="mc-error-text" role="alert">{{ error() }}</p> }
+      @if (busy() && busy() !== 'create') {
+        <p class="mc-secondary" role="status">{{ busy() === 'mercadona' ? 'Validando el carrito de Mercadona…' : 'Actualizando conexiones…' }}</p>
+      }
+
+      <section class="mc-stack-12" aria-labelledby="accounts">
+        <h2 id="accounts" class="mc-section-label">Cuentas vinculadas</h2>
+        <div class="mc-info-card accounts">
+          <div class="mc-row">
+            <ion-icon name="list-outline" class="service" aria-hidden="true" />
+            <div class="mc-spacer">
+              <h3 class="mc-row-title">MercaCount</h3>
+              <span class="mc-secondary" [class.linked]="data.mercacount">{{ data.mercacount ? 'Vinculada' : 'Sin vincular' }}</span>
+            </div>
+            @if (data.active) {
+              <button class="mc-link" [class.mc-link-muted]="data.mercacount" [disabled]="!!busy()"
+                (click)="data.mercacount ? remove('mercacount') : linkMercaCount()">{{ data.mercacount ? 'Desvincular' : 'Vincular' }}</button>
+            }
+          </div>
+          <div class="mc-row">
+            <ion-icon name="basket-outline" class="service" aria-hidden="true" />
+            <div class="mc-spacer">
+              <h3 class="mc-row-title">Mercadona</h3>
+              <span class="mc-secondary" [class.linked]="data.mercadona">{{ data.mercadona ? 'Vinculada' : 'Sin vincular' }}</span>
+            </div>
+            @if (data.active) {
+              <button class="mc-link" [class.mc-link-muted]="data.mercadona" [disabled]="!!busy()"
+                (click)="data.mercadona ? remove('mercadona') : toggleShop()">
+                {{ data.mercadona ? 'Desvincular' : editing() ? 'Cancelar' : 'Vincular' }}
+              </button>
+            }
+          </div>
+          @if (data.active && !data.mercadona && editing()) {
+            <div class="mc-stack-12 shop">
+              <div class="mc-field">
+                <label for="token">Token de renovación de Mercadona</label>
+                <input #token id="token" class="mc-input" type="password" maxlength="8192" autocomplete="off"
+                  spellcheck="false" autocapitalize="off" placeholder="refresh_token" [disabled]="!!busy()" />
+                <span class="mc-secondary">Usa una sesión exclusiva para el MCP. El token se guarda cifrado. Para validarlo se leerá tu carrito.</span>
+              </div>
+              <details>
+                <summary>Identificador de dispositivo opcional</summary>
+                <input #device class="mc-input" aria-label="Identificador de dispositivo" maxlength="128"
+                  placeholder="X-Customer-Device-Id" autocomplete="off" [disabled]="!!busy()" />
+              </details>
+              <button class="mc-btn-primary" [disabled]="!!busy()" (click)="linkMercadona(token, device)">Vincular Mercadona</button>
+            </div>
+          }
+        </div>
+        @if (data.active) {
+          <p class="mc-secondary">El estado refleja las sesiones guardadas. Se comprueban al usar cada servicio.</p>
+        }
+      </section>
+
+      @if (data.active) {
+        <section class="mc-stack-12" aria-labelledby="codex">
+          <h2 id="codex" class="mc-section-label">Configurar Codex</h2>
+          <code>{{ url }}</code>
+          <p>Pega el bloque en tu archivo personal <code>~/.codex/config.toml</code>. Si ya tienes una sección <code>mercacount-cloud</code>, reemplázala. Reinicia Codex.</p>
+          @if (key()) {
+            <p class="mc-secondary">El bloque incluye tu clave privada. No lo compartas ni lo guardes en el proyecto.</p>
+          } @else {
+            <p class="mc-secondary">Sustituye <code>TU_CLAVE_PERSONAL</code> por la clave que guardaste.</p>
+          }
+          <button class="mc-btn-outline" (click)="copy(config())">
+            <ion-icon name="copy-outline" aria-hidden="true" /> {{ key() ? 'Copiar configuración con clave' : 'Copiar configuración' }}
+          </button>
+        </section>
+      }
+      @if (manualCopy()) {
+        <label class="mc-field">Copia manualmente el texto privado
+          <textarea readonly rows="6" [value]="manualCopy()" (focus)="$any($event.target).select()"></textarea>
+        </label>
+        <button class="mc-link" (click)="manualCopy.set('')">Ocultar texto</button>
+      }
+      <footer class="mc-row mc-secondary">
+        <ion-icon [icon]="shield" aria-hidden="true" />
+        <p>La configuración pide tu aprobación en Codex antes de modificar el carrito. El MCP no realiza pedidos ni pagos.</p>
+      </footer>
+    } @else if (error()) {
+      <mc-state icon="alert-circle-outline" [message]="error()" actionLabel="Reintentar" (action)="load()" />
+    } @else {
+      <mc-skeletons [count]="3" />
+    }
+  </div>
+</ion-content>

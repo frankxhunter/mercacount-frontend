@@ -1,0 +1,27 @@
+.mc-page { max-width: 520px; gap: 20px; padding-top: calc(8px + env(safe-area-inset-top)); }
+p, h3 { margin: 0; line-height: 1.4; }
+header { display: grid; gap: 6px; }
+ion-icon { flex: none; font-size: 19px; }
+a, button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+button:disabled { opacity: .5; cursor: wait; }
+nav { margin-bottom: -10px; }
+.symbol { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: var(--mc-accent); background: var(--mc-surface-2); }
+.symbol ion-icon, .service, footer ion-icon { font-size: 22px; }
+.danger { color: var(--mc-negative); }
+.email, code { overflow-wrap: anywhere; }
+.mc-input, textarea { background: var(--mc-bg); }
+.secret { padding-right: 84px; font-family: monospace; }
+.actions { display: flex; justify-content: space-between; flex-wrap: wrap; }
+.linked { color: var(--mc-positive); font-weight: 700; }
+.accounts { padding-block: 0; }
+.accounts > .mc-row { min-height: 72px; }
+.accounts > * + * { border-top: 1px solid var(--mc-divider); }
+.shop { padding-block: 16px; }
+summary { cursor: pointer; color: var(--mc-text-muted); font-size: 14px; padding-block: 8px; }
+textarea { color: var(--mc-text); border: 1px solid var(--mc-divider); border-radius: 10px; padding: 10px; }
+code, textarea { font-size: 13px; user-select: text; }
+footer { align-items: flex-start; }
+@media (max-width: 360px) {
+  .accounts .mc-row { gap: 6px; font-size: 13px; }
+  .service { display: none; }
+}
