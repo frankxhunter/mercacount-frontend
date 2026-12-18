@@ -1,6 +1,8 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonContent } from '@ionic/angular';
+import { RouterLink } from '@angular/router';
+import { IonContent, IonIcon } from '@ionic/angular';
+import { extensionPuzzleOutline } from 'ionicons/icons';
 import { AuthService } from '../../core/auth/auth.service';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { ApiError } from '../../core/i18n/api-error';
@@ -13,7 +15,10 @@ import { McSegment, McSkeletons, McState } from '../../shared/components';
 /** Perfil: nombre visible, código postal (con aviso del catálogo), tema y cerrar sesión. */
 @Component({
   selector: 'mc-profile-page',
-  imports: [IonContent, FormsModule, McSegment, McSkeletons, McState],
+  imports: [IonContent, IonIcon, RouterLink, FormsModule, McSegment, McSkeletons, McState],
+  styles: `.integration { color:var(--mc-text); min-height:64px; }
+    .integration ion-icon { font-size:21px; color:var(--mc-accent); }
+    .integration small { display:block; margin-top:2px; }`,
   template: `<ion-content>
     <div class="mc-page" style="max-width:480px">
       <h1 class="mc-title">{{ t.title }}</h1>
@@ -40,6 +45,14 @@ import { McSegment, McSkeletons, McState } from '../../shared/components';
           <mc-segment [options]="themes" [value]="theme.choice()" (valueChange)="setTheme($event)" ariaLabel="Tema" />
         </div>
 
+        <section class="mc-stack-12" aria-labelledby="integrations">
+          <h2 id="integrations" class="mc-section-label">Integraciones</h2>
+          <a class="mc-info-card mc-row integration" routerLink="/profile/integrations/mcp">
+            <ion-icon [icon]="puzzle" aria-hidden="true" />
+            <span class="mc-spacer"><strong>MCP</strong><small class="mc-secondary">Conecta tus listas y Mercadona con Codex</small></span>
+            <ion-icon name="chevron-forward" aria-hidden="true" />
+          </a>
+        </section>
         <div class="mc-spacer"></div>
         <button type="button" class="mc-btn-outline" (click)="logout()">{{ t.logout }}</button>
       }
@@ -47,6 +60,7 @@ import { McSegment, McSkeletons, McState } from '../../shared/components';
   </ion-content>`,
 })
 export class ProfilePage implements OnInit {
+  protected readonly puzzle = extensionPuzzleOutline;
   protected readonly t = S.profile;
   protected readonly common = S.common;
   private readonly meSvc = inject(MeService);
