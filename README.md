@@ -3,16 +3,16 @@
 Angular 22 + Ionic 9 + Capacitor 9 (standalone components y signals). Web, PWA y Android con una sola base de código.
 Plan de desarrollo: `docs/plan-frontend.md`. Referencia de la API del backend: `API.md` del repositorio del backend (ver `docs/backend/LEEME.md`).
 
-## Conectar Codex
+## Conectar un asistente por MCP
 
-1. En **Perfil → Integraciones → MCP**, pulsa **Generar clave personal**. MercaCount abre una sesión independiente para Codex.
-2. Guarda la clave antes de salir. **Copiar configuración con clave** incluye el secreto en texto plano. Pega el bloque en tu archivo personal `~/.codex/config.toml`, reemplaza la sección anterior si existe y reinicia Codex. Mantén el archivo privado. Si ya saliste, **Copiar configuración** ofrece una plantilla para completar con tu clave guardada.
-3. En **Mercadona → Vincular**, introduce el `refresh_token` de una sesión exclusiva para la integración. Conservar la misma sesión en otro cliente puede interrumpir las renovaciones. El identificador de dispositivo es opcional.
-4. Prueba en Codex con «Usa mercacount-cloud para preparar la lista Familia y enséñame los cambios antes de modificar el carrito». La configuración solicita aprobación para la herramienta de confirmación.
+1. En **Perfil → Integraciones → Servidor MCP**, pulsa **Generar clave personal**. MercaCount abre una sesión independiente para el servidor. Guarda la clave antes de salir.
+2. En **Mercadona → Vincular**, introduce el `refresh_token` de una sesión exclusiva para la integración. Compartir la misma sesión con otro cliente puede interrumpir las renovaciones. El identificador de dispositivo es opcional.
+3. Pulsa **Copiar URL del servidor**. En tu asistente añade un servidor MCP remoto con transporte Streamable HTTP. Pega la URL y configura tu clave personal como token Bearer. Si admite cabeceras personalizadas, usa `Authorization` con el valor `Bearer TU_CLAVE_PERSONAL`. Mantén la clave fuera del chat y de la URL.
+4. Activa la aprobación manual de `mercadona_confirmar_exportacion` en el cliente. Si el cliente no permite exigirla, deshabilita esa herramienta. Prueba «Prepara la lista Familia y enséñame los cambios antes de modificar el carrito».
 
 **Desvincular** retira del MCP una sesión. **Revocar** invalida la clave y borra ambas sesiones y la propuesta pendiente. Para recuperar el acceso genera una clave nueva. Las claves creadas previamente por la utilidad de terminal se administran por separado.
 
-La pantalla usa `/api/me/mcp` en Spring. La URL pública `https://www.mercacount.app/mcp` recibe las llamadas de Codex y se excluye de la navegación de la PWA. La configuración de despliegue está en `mercacount-backend/mcp/worker/README.md`. El servidor simulado de este repositorio no vincula cuentas reales.
+La pantalla usa `/api/me/mcp` en Spring. La URL pública `https://www.mercacount.app/mcp` recibe las llamadas de los clientes MCP y se excluye de la navegación de la PWA. La configuración de despliegue está en `mercacount-backend/mcp/worker/README.md`. El servidor simulado de este repositorio no vincula cuentas reales.
 
 ## 1. Arrancar
 
