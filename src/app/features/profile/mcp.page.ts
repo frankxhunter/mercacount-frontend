@@ -32,18 +32,6 @@ export class McpPage {
   protected readonly manualCopy = signal('');
   protected readonly url = 'https://www.mercacount.app/mcp';
 
-  // Construir el bloque solo al copiar, sin dejar una segunda copia de la clave en caché.
-  config() {
-    return [
-      '[mcp_servers.mercacount-cloud]',
-      'url = "' + this.url + '"',
-      'http_headers = { Authorization = "Bearer ' + (this.key() || 'TU_CLAVE_PERSONAL') + '" }',
-      '',
-      '[mcp_servers.mercacount-cloud.tools.mercadona_confirmar_exportacion]',
-      'approval_mode = "prompt"',
-    ].join('\n');
-  }
-
   // Ionic conserva páginas en la pila. Ignorar también respuestas que lleguen al salir.
   private visit = 0;
   ionViewWillEnter() { this.load(); }
@@ -78,7 +66,7 @@ export class McpPage {
     const name = resource === 'mercacount' ? 'MercaCount' : 'Mercadona';
     const dialog = await this.alerts.create({
       header: revoke ? '¿Revocar la clave?' : '¿Desvincular ' + name + '?',
-      message: revoke ? 'Codex perderá el acceso y se borrarán las dos conexiones y la propuesta pendiente del carrito.'
+      message: revoke ? 'Todos los asistentes que usen esta clave perderán el acceso. Se borrarán ambas conexiones y la propuesta pendiente del carrito.'
         : 'Se eliminarán la conexión con ' + name + ' y la propuesta pendiente. Tu carrito se mantendrá igual.',
       buttons: [{ text: 'Cancelar', role: 'cancel' }, { text: revoke ? 'Revocar' : 'Desvincular', role: 'destructive' }],
     });

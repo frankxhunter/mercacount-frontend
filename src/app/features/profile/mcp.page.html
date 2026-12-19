@@ -10,8 +10,8 @@
     </nav>
     <header>
       <p class="mc-section-label">Integraciones</p>
-      <h1 class="mc-title">MCP para Codex</h1>
-      <p class="mc-muted">Consulta tus listas y prepara el carrito de Mercadona desde Codex.</p>
+      <h1 class="mc-title">Servidor MCP</h1>
+      <p class="mc-muted">Consulta tus listas y prepara el carrito de Mercadona desde un asistente compatible.</p>
     </header>
 
     @if (state(); as data) {
@@ -103,29 +103,30 @@
       </section>
 
       @if (data.active) {
-        <section class="mc-stack-12" aria-labelledby="codex">
-          <h2 id="codex" class="mc-section-label">Configurar Codex</h2>
+        <section class="mc-stack-12" aria-labelledby="connection">
+          <h2 id="connection" class="mc-section-label">Conectar un asistente</h2>
+          <p>Añade un servidor MCP remoto en tu asistente. Elige <strong>Streamable HTTP</strong> y pega esta URL.</p>
           <code>{{ url }}</code>
-          <p>Pega el bloque en tu archivo personal <code>~/.codex/config.toml</code>. Si ya tienes una sección <code>mercacount-cloud</code>, reemplázala. Reinicia Codex.</p>
-          @if (key()) {
-            <p class="mc-secondary">El bloque incluye tu clave privada. No lo compartas ni lo guardes en el proyecto.</p>
-          } @else {
-            <p class="mc-secondary">Sustituye <code>TU_CLAVE_PERSONAL</code> por la clave que guardaste.</p>
-          }
-          <button class="mc-btn-outline" (click)="copy(config())">
-            <ion-icon name="copy-outline" aria-hidden="true" /> {{ key() ? 'Copiar configuración con clave' : 'Copiar configuración' }}
+          <button class="mc-btn-outline" (click)="copy(url)">
+            <ion-icon name="copy-outline" aria-hidden="true" /> Copiar URL del servidor
           </button>
+          <p>En <strong>Bearer Token</strong>, introduce solo tu clave personal. Si tu asistente solo admite OAuth, todavía no podrás conectarlo.</p>
+          <details>
+            <summary>Si tu asistente pide una cabecera HTTP</summary>
+            <p>Usa <code>Authorization</code> como nombre y <code>Bearer TU_CLAVE_PERSONAL</code> como valor. Sustituye el marcador por tu clave.</p>
+          </details>
+          <p class="mc-secondary">Guarda la clave en los ajustes privados del asistente. Nunca la pegues en el chat ni en la URL.</p>
         </section>
       }
       @if (manualCopy()) {
-        <label class="mc-field">Copia manualmente el texto privado
+        <label class="mc-field">Copia manualmente {{ manualCopy() === url ? 'la URL' : 'tu clave privada' }}
           <textarea readonly rows="6" [value]="manualCopy()" (focus)="$any($event.target).select()"></textarea>
         </label>
         <button class="mc-link" (click)="manualCopy.set('')">Ocultar texto</button>
       }
       <footer class="mc-row mc-secondary">
         <ion-icon [icon]="shield" aria-hidden="true" />
-        <p>La configuración pide tu aprobación en Codex antes de modificar el carrito. El MCP no realiza pedidos ni pagos.</p>
+        <p>Configura tu asistente para que pida tu aprobación antes de ejecutar <code>mercadona_confirmar_exportacion</code>. El MCP no realiza pedidos ni pagos.</p>
       </footer>
     } @else if (error()) {
       <mc-state icon="alert-circle-outline" [message]="error()" actionLabel="Reintentar" (action)="load()" />

@@ -49,7 +49,7 @@ import { McSegment, McSkeletons, McState } from '../../shared/components';
           <h2 id="integrations" class="mc-section-label">Integraciones</h2>
           <a class="mc-info-card mc-row integration" routerLink="/profile/integrations/mcp">
             <ion-icon [icon]="puzzle" aria-hidden="true" />
-            <span class="mc-spacer"><strong>MCP</strong><small class="mc-secondary">Conecta tus listas y Mercadona con Codex</small></span>
+            <span class="mc-spacer"><strong>Servidor MCP</strong><small class="mc-secondary">Conecta tus listas y Mercadona con tu asistente</small></span>
             <ion-icon name="chevron-forward" aria-hidden="true" />
           </a>
         </section>
