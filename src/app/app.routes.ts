@@ -10,6 +10,8 @@ export const routes: Routes = [
   { path: 'join/:code', loadComponent: () => import('./features/auth/join.page').then((m) => m.JoinPage) },
 
   // Con sesión, sin barra de pestañas (las rutas concretas van antes que /lists/:id)
+  { path: 'oauth/consent/:reference', canActivate: [authGuard], loadComponent: () => import('./features/profile/mcp-consent.page').then((m) => m.McpConsentPage) },
+  { path: 'profile/integrations/mcp/proposals/:id', canActivate: [authGuard], loadComponent: () => import('./features/profile/mcp-proposal.page').then((m) => m.McpProposalPage) },
   { path: 'profile/integrations/mcp', canActivate: [authGuard], loadComponent: () => import('./features/profile/mcp.page').then((m) => m.McpPage) },
   { path: 'lists/new', canActivate: [authGuard], loadComponent: () => import('./features/lists/new-list.page').then((m) => m.NewListPage) },
   { path: 'lists/:id/invite', canActivate: [authGuard], loadComponent: () => import('./features/lists/invite.page').then((m) => m.InvitePage) },

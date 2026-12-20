@@ -1,3 +1,4 @@
+import { rememberMcpRoute } from './mcp-return';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -97,6 +98,7 @@ export class AuthService {
     if (this.expiring) return;
     this.expiring = true;
     try {
+      rememberMcpRoute(this.router.url);
       this.token = null; this.refreshToken = null; this.email.set(null);
       await Promise.all([this.store.remove('token'), this.store.remove('refreshToken'), this.store.remove('email')]);
       await this.router.navigateByUrl('/login', { replaceUrl: true });

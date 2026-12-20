@@ -1,3 +1,4 @@
+import { takeMcpRoute } from '../auth/mcp-return';
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { ListsApi } from '../api/lists.api';
@@ -35,8 +36,13 @@ export class SessionFlow {
     }
   }
 
-  /** Tras login correcto: a la invitación guardada o a /lists. */
+  /** Tras login correcto: volver a la revisión MCP, la invitación o las listas. */
   async afterLogin() {
+    const review = takeMcpRoute();
+    if (review) {
+      await this.router.navigateByUrl(review, { replaceUrl: true });
+      return;
+    }
     const code = await this.getPending();
     if (code) { await this.accept(code); return; }
     await this.router.navigateByUrl('/lists', { replaceUrl: true });

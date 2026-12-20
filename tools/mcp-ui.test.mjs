@@ -1,0 +1,95 @@
+// Tras npm run build:prod, ejecutar con node --test tools/mcp-ui.test.mjs y Playwright instalado.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { join, resolve } from 'node:path';
+import { createRequire } from 'node:module';
+
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const origin = 'https://app.test';
+const dir = resolve('dist/mercacount/browser');
+const id = '659447cc-9a7f-4e19-b0d3-c2b57e92f126';
+const email = 'demo@example.test';
+const headers = {
+  'access-control-allow-origin': origin,
+  'access-control-allow-credentials': 'true',
+  'access-control-allow-headers': 'Content-Type, Authorization',
+  'access-control-allow-methods': 'GET, POST, PUT, DELETE',
+};
+
+test('login, permisos mínimos, consentimiento, aprobación y revocación independiente', async t => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 }, serviceWorkers: 'block' });
+  page.setDefaultTimeout(6000);
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  const app = { clientName: 'Demo', clientId: 'demo', scopes: ['lists:read', 'cart:read', 'cart:write'] };
+  const status = { active: false, mercacount: false, mercadona: false, applications: [{ ...app, id }], oauthEnabled: true, writeEnabled: true };
+  const posts = [];
+  await page.route('**/*', route => {
+    const req = route.request();
+    const { hostname, pathname } = new URL(req.url());
+    if (hostname === 'app.test') {
+      return route.fulfill({ path: join(dir, pathname.includes('.') ? pathname : 'index.html') });
+    }
+    if (hostname === 'client.test') return route.fulfill({ body: 'OK' });
+    if (hostname !== 'api.mercacount.app') return route.abort();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    if (pathname === '/api/auth/login') {
+      return route.fulfill({ json: { token: 'test', refreshToken: 'test-refresh', email }, headers });
+    }
+    if (req.headers().authorization !== 'Bearer test') return route.abort();
+    if (req.method() === 'POST') posts.push(req.postDataJSON());
+    if (pathname === '/api/me/mcp/consent/ref') {
+      return route.fulfill({ json: req.method() === 'POST' ? { redirectUrl: 'https://client.test/ok' } : { ...app, email }, headers });
+    }
+    if (pathname === '/api/me/mcp/proposals/' + id) {
+      if (req.method() === 'POST') return route.fulfill({ status: 204, headers });
+      return route.fulfill({ json: {
+        previewId: id, clientName: 'Demo', listId: 1, expiresAt: new Date(Date.now() + 300000).toISOString(),
+        changes: [{ name: 'Arroz', current: 1, add: 2, quantity: 3 }], covered: [], skipped: [],
+      }, headers });
+    }
+    if (pathname === '/api/me/mcp/mercacount' && req.method() === 'PUT') status.mercacount = true;
+    if (pathname === '/api/me/mcp/applications/' + id && req.method() === 'DELETE') status.applications = [];
+    return route.fulfill({ json: status, headers });
+  });
+
+  await page.goto(origin + '/oauth/consent/ref');
+  await page.locator('#login-email').fill(email);
+  await page.locator('#login-password').fill('Test1234!');
+  await page.locator('#login-password').press('Enter');
+  const controls = page.getByRole('checkbox');
+  await controls.first().waitFor();
+  assert(await controls.first().isChecked());
+  assert(await controls.nth(2).isDisabled());
+  await controls.nth(1).check();
+  await controls.nth(2).check();
+  await controls.nth(1).uncheck();
+  await page.locator("input[type=checkbox]:disabled").waitFor();
+  assert(!(await controls.nth(2).isChecked()));
+  const button = name => page.getByRole('button', { name, exact: true });
+  await button('Autorizar acceso').click();
+  await page.waitForURL('https://client.test/ok');
+  assert.deepEqual(posts.shift(), { approved: true, scopes: ['lists:read'] });
+
+  await page.goto(origin + '/oauth/consent/ref');
+  await button('Cancelar').click();
+  await page.waitForURL('https://client.test/ok');
+  assert.deepEqual(posts.shift(), { approved: false, scopes: [] });
+
+  await page.goto(origin + '/profile/integrations/mcp/proposals/' + id);
+  await page.getByText('Arroz').waitFor();
+  await button('Aprobar cambios').click();
+  await page.getByText(/Propuesta aprobada/).waitFor();
+  assert.deepEqual(posts.shift(), { approved: true });
+  await page.getByText('Ir a mis conexiones').click();
+  await button('Vincular').first().click();
+  await button('Desvincular').waitFor();
+  await button('Retirar acceso').click();
+  await page.locator('ion-alert button').last().click();
+  await page.getByText(/Aún no has autorizado/).waitFor();
+  assert(status.mercacount);
+  assert(!status.active);
+  assert.deepEqual(errors, []);
+});
