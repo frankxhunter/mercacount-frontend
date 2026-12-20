@@ -15,6 +15,41 @@
     </header>
 
     @if (state(); as data) {
+      @if (data.oauthEnabled || data.active) {
+        <section class="mc-stack-12" aria-labelledby="connection">
+          <h2 id="connection" class="mc-section-label">Conectar un asistente</h2>
+          <p>Añade este servidor en tu asistente con <strong>Streamable HTTP</strong>.</p>
+          <code>{{ url }}</code>
+          <button class="mc-btn-outline" (click)="copy(url)">
+            <ion-icon name="copy-outline" aria-hidden="true" /> Copiar URL del servidor
+          </button>
+          @if (data.oauthEnabled) {
+            <p>Elige <strong>OAuth</strong> y revisa los permisos en MercaCount. Puedes empezar solo con listas, sin generar una clave.</p>
+          }
+          @if (data.active) {
+            <details>
+              <summary>Conectar con la clave personal</summary>
+              <p>En <strong>Bearer Token</strong>, introduce solo tu clave personal. Si necesitas una cabecera HTTP, usa <code>Authorization</code> con el valor <code>Bearer TU_CLAVE_PERSONAL</code>. Nunca pegues la clave en el chat ni en la URL.</p>
+            </details>
+          }
+        </section>
+      }
+      @if (data.oauthEnabled || data.applications.length) {
+        <section class="mc-stack-12" aria-labelledby="applications">
+          <h2 id="applications" class="mc-section-label">Aplicaciones conectadas</h2>
+          @if (!data.oauthEnabled) { <p class="mc-secondary">El acceso OAuth está desactivado.</p> }
+          @for (app of data.applications; track app.id) {
+            <div class="mc-info-card mc-stack-12 email">
+              <div>
+                <h3 class="mc-row-title">{{ app.clientName }}</h3>
+                <span class="mc-secondary">{{ app.clientId }}</span>
+              </div>
+              @for (scope of app.scopes; track scope) { <p>{{ permissions[scope] || scope }}</p> }
+              <button class="mc-link danger" [disabled]="!!busy()" (click)="revoke(app)">Retirar acceso</button>
+            </div>
+          } @empty { <p class="mc-secondary">Aún no has autorizado ninguna aplicación.</p> }
+        </section>
+      }
       <section class="mc-info-card mc-stack-12" aria-labelledby="access">
         <div class="mc-row">
           <span class="symbol"><ion-icon [icon]="keyIcon" aria-hidden="true" /></span>
@@ -27,10 +62,10 @@
           }
         </div>
         @if (!data.active) {
-          <p>Al crear la clave se vinculará tu cuenta de MercaCount con una sesión independiente.</p>
+          <p>{{ data.mercacount ? 'La clave usará tu sesión vinculada de MercaCount.' : 'Al crear la clave se vinculará tu cuenta de MercaCount con una sesión independiente.' }}</p>
           <p class="mc-secondary email">{{ email() }}</p>
           <button class="mc-btn-primary" [disabled]="!!busy()" (click)="create()">
-            {{ busy() === 'create' ? 'Vinculando MercaCount…' : 'Generar clave personal' }}
+            {{ busy() === 'create' ? 'Generando clave…' : 'Generar clave personal' }}
           </button>
         } @else if (key()) {
           <p>Guarda la clave ahora. Solo podrás consultarla hasta que salgas de esta pantalla.</p>
@@ -44,7 +79,7 @@
             <button class="mc-link-muted" (click)="forget()">Ya la guardé</button>
           </div>
         } @else {
-          <p class="mc-secondary">Si perdiste la clave, revócala y genera otra para volver a conectar tus cuentas.</p>
+          <p class="mc-secondary">Si perdiste la clave, revócala y genera otra para actualizar tus asistentes.</p>
         }
       </section>
 
@@ -62,10 +97,8 @@
               <h3 class="mc-row-title">MercaCount</h3>
               <span class="mc-secondary" [class.linked]="data.mercacount">{{ data.mercacount ? 'Vinculada' : 'Sin vincular' }}</span>
             </div>
-            @if (data.active) {
-              <button class="mc-link" [class.mc-link-muted]="data.mercacount" [disabled]="!!busy()"
+            <button class="mc-link" [class.mc-link-muted]="data.mercacount" [disabled]="!!busy()"
                 (click)="data.mercacount ? remove('mercacount') : linkMercaCount()">{{ data.mercacount ? 'Desvincular' : 'Vincular' }}</button>
-            }
           </div>
           <div class="mc-row">
             <ion-icon name="basket-outline" class="service" aria-hidden="true" />
@@ -73,14 +106,12 @@
               <h3 class="mc-row-title">Mercadona</h3>
               <span class="mc-secondary" [class.linked]="data.mercadona">{{ data.mercadona ? 'Vinculada' : 'Sin vincular' }}</span>
             </div>
-            @if (data.active) {
-              <button class="mc-link" [class.mc-link-muted]="data.mercadona" [disabled]="!!busy()"
+            <button class="mc-link" [class.mc-link-muted]="data.mercadona" [disabled]="!!busy()"
                 (click)="data.mercadona ? remove('mercadona') : toggleShop()">
                 {{ data.mercadona ? 'Desvincular' : editing() ? 'Cancelar' : 'Vincular' }}
               </button>
-            }
           </div>
-          @if (data.active && !data.mercadona && editing()) {
+          @if (!data.mercadona && editing()) {
             <div class="mc-stack-12 shop">
               <div class="mc-field">
                 <label for="token">Token de renovación de Mercadona</label>
@@ -97,26 +128,13 @@
             </div>
           }
         </div>
-        @if (data.active) {
+        @if (data.mercacount || data.mercadona) {
           <p class="mc-secondary">El estado refleja las sesiones guardadas. Se comprueban al usar cada servicio.</p>
         }
       </section>
 
-      @if (data.active) {
-        <section class="mc-stack-12" aria-labelledby="connection">
-          <h2 id="connection" class="mc-section-label">Conectar un asistente</h2>
-          <p>Añade un servidor MCP remoto en tu asistente. Elige <strong>Streamable HTTP</strong> y pega esta URL.</p>
-          <code>{{ url }}</code>
-          <button class="mc-btn-outline" (click)="copy(url)">
-            <ion-icon name="copy-outline" aria-hidden="true" /> Copiar URL del servidor
-          </button>
-          <p>En <strong>Bearer Token</strong>, introduce solo tu clave personal. Si tu asistente solo admite OAuth, todavía no podrás conectarlo.</p>
-          <details>
-            <summary>Si tu asistente pide una cabecera HTTP</summary>
-            <p>Usa <code>Authorization</code> como nombre y <code>Bearer TU_CLAVE_PERSONAL</code> como valor. Sustituye el marcador por tu clave.</p>
-          </details>
-          <p class="mc-secondary">Guarda la clave en los ajustes privados del asistente. Nunca la pegues en el chat ni en la URL.</p>
-        </section>
+      @if (data.active || data.mercacount || data.mercadona || data.applications.length) {
+        <button class="mc-link danger" [disabled]="!!busy()" (click)="disconnect()">Desconectar todo</button>
       }
       @if (manualCopy()) {
         <label class="mc-field">Copia manualmente {{ manualCopy() === url ? 'la URL' : 'tu clave privada' }}
@@ -126,7 +144,7 @@
       }
       <footer class="mc-row mc-secondary">
         <ion-icon [icon]="shield" aria-hidden="true" />
-        <p>Configura tu asistente para que pida tu aprobación antes de ejecutar <code>mercadona_confirmar_exportacion</code>. El MCP no realiza pedidos ni pagos.</p>
+        <p>{{ data.writeEnabled ? 'Cada cambio de carrito requiere tu aprobación en MercaCount. La propuesta caduca en cinco minutos.' : 'Los cambios de carrito están desactivados.' }} El MCP no realiza pedidos ni pagos.</p>
       </footer>
     } @else if (error()) {
       <mc-state icon="alert-circle-outline" [message]="error()" actionLabel="Reintentar" (action)="load()" />

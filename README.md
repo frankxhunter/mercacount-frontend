@@ -5,14 +5,21 @@ Plan de desarrollo: `docs/plan-frontend.md`. Referencia de la API del backend: `
 
 ## Conectar un asistente por MCP
 
-1. En **Perfil → Integraciones → Servidor MCP**, pulsa **Generar clave personal**. MercaCount abre una sesión independiente para el servidor. Guarda la clave antes de salir.
-2. En **Mercadona → Vincular**, introduce el `refresh_token` de una sesión exclusiva para la integración. Compartir la misma sesión con otro cliente puede interrumpir las renovaciones. El identificador de dispositivo es opcional.
-3. Pulsa **Copiar URL del servidor**. En tu asistente añade un servidor MCP remoto con transporte Streamable HTTP. Pega la URL y configura tu clave personal como token Bearer. Si admite cabeceras personalizadas, usa `Authorization` con el valor `Bearer TU_CLAVE_PERSONAL`. Mantén la clave fuera del chat y de la URL.
-4. Activa la aprobación manual de `mercadona_confirmar_exportacion` en el cliente. Si el cliente no permite exigirla, deshabilita esa herramienta. Prueba «Prepara la lista Familia y enséñame los cambios antes de modificar el carrito».
+Añade `https://www.mercacount.app/mcp` en un asistente compatible con Streamable HTTP. Si OAuth está disponible, elige esa opción e inicia sesión en MercaCount. Revisa la aplicación, la cuenta y los permisos. Puedes empezar solo con listas. Leer artículos puede reactivar recurrentes vencidos.
 
-**Desvincular** retira del MCP una sesión. **Revocar** invalida la clave y borra ambas sesiones y la propuesta pendiente. Para recuperar el acceso genera una clave nueva. Las claves creadas previamente por la utilidad de terminal se administran por separado.
+Para clientes con cabecera Bearer, genera una clave personal en **Perfil → Integraciones → Servidor MCP** y guárdala al crearla. Configura `Authorization: Bearer TU_CLAVE_PERSONAL` en el cliente. Mantén la clave fuera del chat y de la URL.
 
-La pantalla usa `/api/me/mcp` en Spring. La URL pública `https://www.mercacount.app/mcp` recibe las llamadas de los clientes MCP y se excluye de la navegación de la PWA. La configuración de despliegue está en `mercacount-backend/mcp/worker/README.md`. El servidor simulado de este repositorio no vincula cuentas reales.
+Vincula Mercadona desde MercaCount con el `refresh_token` de una sesión exclusiva para la integración. El identificador de dispositivo es opcional. Para modificar el carrito, si la escritura está habilitada, abre la propuesta en MercaCount, revisa las cantidades y apruébala antes de que el asistente confirme. Caduca en cinco minutos. No se tramitan pedidos ni pagos.
+
+- Revocar una aplicación o la clave retira solo ese acceso. Las sesiones vinculadas se conservan.
+- Desvincular una cuenta elimina su sesión para todos los asistentes del perfil.
+- Desconectar todo retira los accesos del perfil y ambas sesiones. Las claves de terminal se administran por separado.
+
+Spring gestiona el perfil en `/api/me/mcp`. Las reglas de `vercel.json` envían al Worker solo `/mcp` y `/.well-known/oauth-protected-resource/mcp` antes de resolver rutas Angular. La PWA excluye ambas rutas. La configuración de publicación está en `mercacount-backend/mcp/worker/README.md`. El servidor simulado de este repositorio no vincula cuentas reales.
+
+### Verificación local del MCP
+
+Tras `npm run build:prod`, ejecuta `node --test tools/mcp-ui.test.mjs` con Playwright y Chromium disponibles. Puedes indicar la ubicación de Playwright en `PLAYWRIGHT_MODULE` y la del navegador en `CHROME_BIN`. La prueba simula la API y cubre el regreso desde el login, la selección de permisos, la cancelación, la aprobación y la revocación.
 
 ## 1. Arrancar
 

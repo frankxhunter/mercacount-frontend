@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AlertController, IonContent, IonIcon } from '@ionic/angular';
 import { keyOutline, shieldCheckmarkOutline } from 'ionicons/icons';
-import { McpApi, McpStatus, Provider } from '../../core/api/mcp.api';
+import { Application, McpApi, McpStatus, permissions, Provider } from '../../core/api/mcp.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/i18n/api-error';
 import { Toast } from '../../core/services/toast.service';
@@ -21,6 +21,7 @@ export class McpPage {
   private readonly alerts = inject(AlertController);
   private readonly toast = inject(Toast);
   protected readonly email = inject(AuthService).email;
+  protected readonly permissions = permissions;
   protected readonly keyIcon = keyOutline;
   protected readonly shield = shieldCheckmarkOutline;
   protected readonly state = signal<McpStatus | null>(null);
@@ -60,19 +61,37 @@ export class McpPage {
     return this.run('mercadona', () => this.api.linkMercadona(refresh, deviceId || undefined));
   }
 
-  async remove(resource: Provider | 'key') {
-    const visit = this.visit;
-    const revoke = resource === 'key';
+  remove(resource: Provider | 'key') {
+    if (resource === 'key') return this.confirm('¿Revocar la clave?',
+      'Los asistentes que usen esta clave perderán el acceso y sus propuestas. Las cuentas vinculadas y las aplicaciones OAuth se conservarán.',
+      'Revocar', () => this.api.remove(resource));
     const name = resource === 'mercacount' ? 'MercaCount' : 'Mercadona';
+    return this.confirm('¿Desvincular ' + name + '?',
+      'Todos los asistentes perderán la conexión con ' + name + ' y las propuestas pendientes. Tu carrito se mantendrá igual.',
+      'Desvincular', () => this.api.remove(resource));
+  }
+
+  revoke(app: Application) {
+    return this.confirm('¿Retirar el acceso?',
+      app.clientName + ' perderá el acceso y sus propuestas. Las demás conexiones se conservarán.',
+      'Retirar acceso', () => this.api.revoke(app.id));
+  }
+
+  disconnect() {
+    return this.confirm('¿Desconectar todo?',
+      'Se revocarán la clave y todos los permisos de las aplicaciones de este perfil. Se eliminarán las sesiones vinculadas y las propuestas pendientes.',
+      'Desconectar todo', () => this.api.disconnect());
+  }
+
+  private async confirm(header: string, message: string, text: string, request: () => Promise<McpStatus>) {
+    const visit = this.visit;
     const dialog = await this.alerts.create({
-      header: revoke ? '¿Revocar la clave?' : '¿Desvincular ' + name + '?',
-      message: revoke ? 'Todos los asistentes que usen esta clave perderán el acceso. Se borrarán ambas conexiones y la propuesta pendiente del carrito.'
-        : 'Se eliminarán la conexión con ' + name + ' y la propuesta pendiente. Tu carrito se mantendrá igual.',
-      buttons: [{ text: 'Cancelar', role: 'cancel' }, { text: revoke ? 'Revocar' : 'Desvincular', role: 'destructive' }],
+      header, message,
+      buttons: [{ text: 'Cancelar', role: 'cancel' }, { text, role: 'destructive' }],
     });
     await dialog.present();
     const { role } = await dialog.onDidDismiss();
-    if (visit === this.visit && role === 'destructive') await this.run('remove', () => this.api.remove(resource));
+    if (visit === this.visit && role === 'destructive') await this.run('remove', request);
   }
 
   private async run(action: Action, request: () => Promise<McpStatus & { apiKey?: string }>) {
@@ -83,6 +102,10 @@ export class McpPage {
     try {
       const { apiKey, ...state } = await request();
       if (visit !== this.visit) return;
+      if (!Array.isArray(state.applications)) {
+        this.error.set('El servidor necesita actualizarse. Vuelve a intentarlo más tarde.');
+        return;
+      }
       if (!state.active || state.suffix !== this.state()?.suffix) this.forget();
       if (action === 'create' && apiKey) this.key.set(apiKey);
       this.state.set(state);
@@ -93,7 +116,7 @@ export class McpPage {
       if (code === 409) {
         this.forget();
         this.state.set(null);
-        this.error.set('La clave ha cambiado. Actualiza el estado antes de continuar.');
+        this.error.set('Las conexiones han cambiado. Actualiza el estado antes de continuar.');
       } else if (code === 400 && action === 'mercadona') {
         this.error.set('No se pudo validar la sesión. Usa un token nuevo de Mercadona y revisa el dispositivo.');
       } else if (code === 503 || code === 404) {
