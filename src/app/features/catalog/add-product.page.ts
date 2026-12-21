@@ -71,7 +71,7 @@ function matchScore(name: string, q: string): number {
             <div class="mc-stack-12">
               @for (p of results(); track p.id) {
                 <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="pick(p)" (keydown.enter)="pick(p)">
-                  <mc-tile slot="start" [src]="p.imageUrl" [initial]="p.name.charAt(0)" />
+                  <mc-tile slot="start" [src]="p.imageUrl" [name]="p.name" />
                   <span class="mc-row-title">{{ p.name }}</span>
                   @if (p.packaging) { <span class="mc-secondary">{{ p.packaging }}</span> }
                   <span slot="end" class="mc-row-title">{{ p.unitPriceCents | cents }}</span>

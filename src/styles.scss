@@ -121,6 +121,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
 .mc-info-card { background: var(--mc-surface); border-radius: 14px; padding: 14px 16px; }
 .mc-info-card.alt { background: var(--mc-surface-2); }
 
+ion-modal.mc-image-modal {
+  --width: min(92vw, 600px);
+  --height: auto;
+  --max-height: 92dvh;
+  --border-radius: 18px;
+  --background: var(--mc-surface);
+  --backdrop-opacity: .72;
+  &::part(content) { overflow-y: auto; }
+}
+
 /* ---------- Hoja inferior (ion-modal con breakpoints) ---------- */
 ion-modal.mc-sheet-modal {
   --background: var(--mc-surface);
