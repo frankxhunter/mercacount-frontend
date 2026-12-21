@@ -28,6 +28,7 @@ export interface Proposal {
 export const permissions: Record<string, string> = {
   'lists:read': 'Leer listas y artículos',
   'cart:read': 'Consultar el carrito',
+  'lists:write': 'Añadir, modificar y quitar artículos de mis listas',
   'cart:write': 'Solicitar cambios en el carrito',
   offline_access: 'Mantener el acceso entre sesiones',
 };
@@ -65,6 +66,10 @@ export class McpApi {
     return firstValueFrom(this.http.post<{ redirectUrl: string }>(this.url + '/consent/' + encodeURIComponent(ref),
       { approved, scopes }, { withCredentials: true }));
   }
+  listProposal(id: string, approved?: boolean) {
+    const url = this.url + '/list-proposals/' + encodeURIComponent(id);
+    return firstValueFrom(approved === undefined ? this.http.get<ListProposal>(url) : this.http.post<ListProposal>(url, { approved }));
+  }
   proposal(id: string) {
     return firstValueFrom(this.http.get<Proposal>(this.url + '/proposals/' + encodeURIComponent(id)));
   }
@@ -77,4 +82,26 @@ export class McpApi {
   linkMercadona(refreshToken: string, deviceId?: string) {
     return firstValueFrom(this.http.put<McpStatus>(this.url + '/mercadona', { refreshToken, deviceId }));
   }
+}
+
+interface ListChange extends Product {
+  current: number;
+  packaging?: string;
+  participants: string[];
+  recipeAmount?: string;
+  separate: boolean;
+}
+
+export interface ListProposal {
+  proposalId: string;
+  listName: string;
+  listId: number;
+  clientName: string;
+  expiresAt: string;
+  changes: ListChange[];
+  covered: ListChange[];
+  skipped: string[];
+  additionalCents: number;
+  partialEstimate: boolean;
+  status: 'pending' | 'applied' | 'cancelled' | 'expired' | 'conflict' | 'covered';
 }

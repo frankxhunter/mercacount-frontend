@@ -43,6 +43,7 @@ export function approvedCallback(value: string) {
                 @switch (scope) {
                   @case ('lists:read') { <span class="mc-secondary">La consulta puede reactivar artículos recurrentes vencidos. Se vinculará MercaCount si hace falta.</span> }
                   @case ('cart:read') { <span class="mc-secondary">Vincula Mercadona desde tu perfil. El asistente nunca recibe las credenciales de la tienda.</span> }
+                  @case ('lists:write') { <span class="mc-secondary">Requiere leer las listas. Revisarás cada cambio antes de aplicarlo.</span> }
                   @case ('cart:write') { <span class="mc-secondary">Requiere ambas lecturas y tu aprobación para cada propuesta. Sin pedidos ni pagos.</span> }
                   @case ('offline_access') { <span class="mc-secondary">Permite renovar el acceso sin volver a iniciar sesión.</span> }
                 }
@@ -94,12 +95,14 @@ export class McpConsentPage {
   }
 
   blocked(scope: string) {
+    if (scope === 'lists:write') return !this.selected().includes('lists:read');
     return scope === 'cart:write' && !(this.selected().includes('lists:read') && this.selected().includes('cart:read'));
   }
 
   toggle(scope: string) {
     if (this.blocked(scope) || !this.request()?.scopes.includes(scope)) return;
     this.selected.update(all => all.includes(scope) ? all.filter(s => s !== scope) : [...all, scope]);
+    if (this.blocked('lists:write')) this.selected.update(all => all.filter(s => s !== 'lists:write'));
     if (this.blocked('cart:write')) this.selected.update(all => all.filter(s => s !== 'cart:write'));
   }
 
