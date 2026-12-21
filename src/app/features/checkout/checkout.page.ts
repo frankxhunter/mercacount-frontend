@@ -37,7 +37,7 @@ interface Line { item: ListItem; checked: boolean; quantity: number; }
         @else {
           <div class="mc-stack-12">
             @for (l of lines(); track l.item.id; let i = $index) {
-              <mc-check-row [name]="l.item.product.name" [unitCents]="l.item.product.unitPriceCents"
+              <mc-check-row [imageUrl]="l.item.product.imageUrl" [name]="l.item.product.name" [unitCents]="l.item.product.unitPriceCents"
                 [checked]="l.checked" (checkedChange)="patch(i, { checked: $event })" [quantity]="l.quantity" (quantityChange)="patch(i, { quantity: $event })" />
             }
           </div>
