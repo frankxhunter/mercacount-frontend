@@ -1,3 +1,4 @@
+import { formatDate } from '@angular/common';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -42,6 +43,14 @@ interface Line { item: ListItem; checked: boolean; quantity: number; }
             }
           </div>
           <div class="mc-info-card mc-row">
+            <label for="purchase-date" style="flex:1" class="mc-row-title">{{ t.purchaseDate }}</label>
+            <div class="mc-input-wrap purchase-date">
+              <input id="purchase-date" class="mc-input" type="date" required
+                [ngModel]="purchaseDate()" (ngModelChange)="purchaseDate.set($event)" />
+              <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+            </div>
+          </div>
+          <div class="mc-info-card mc-row">
             <label for="ship" style="flex:1" class="mc-row-title">{{ t.shipping }}</label>
             <input id="ship" class="mc-input" style="width:110px;text-align:right" inputmode="decimal" [ngModel]="shipping()" (ngModelChange)="shipping.set($event)" name="ship" placeholder="0,00" aria-label="Gastos de envío en euros" /> €
           </div>
@@ -58,7 +67,7 @@ interface Line { item: ListItem; checked: boolean; quantity: number; }
     @if (!loading() && !error() && lines().length) {
       <div class="bar">
         <div><div class="mc-summary-label">{{ t.total }}</div><div class="total">{{ totalCents() | cents }}</div></div>
-        <button type="button" class="mc-btn-primary" style="width:auto;flex:1;max-width:240px" [disabled]="busy() || !anyChecked()" (click)="confirm()">{{ t.confirm }}</button>
+        <button type="button" class="mc-btn-primary" style="width:auto;flex:1;max-width:240px" [disabled]="busy() || !anyChecked() || !purchaseDate()" (click)="confirm()">{{ t.confirm }}</button>
       </div>
     }
 
@@ -71,7 +80,21 @@ interface Line { item: ListItem; checked: boolean; quantity: number; }
         </button>
       }
     </mc-sheet>`,
-  styles: `.pays{text-align:left;border:0;width:100%;color:var(--mc-text);font-family:var(--mc-font);cursor:pointer;min-height:56px;box-sizing:border-box}
+  styles: `
+    .purchase-date { width: 166px; max-width: 60%; }
+    .purchase-date input { min-width: 0; color-scheme: dark; }
+    :host-context(.mc-light) .purchase-date input { color-scheme: light; }
+    .purchase-date ion-icon { display: none; }
+    @supports selector(input::-webkit-calendar-picker-indicator) {
+      .purchase-date input { padding-right: 42px; }
+      .purchase-date input::-webkit-calendar-picker-indicator {
+        position: absolute; right: 0; width: 42px; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer;
+      }
+      .purchase-date ion-icon {
+        display: block; position: absolute; right: 11px; font-size: 20px; color: var(--mc-accent); pointer-events: none;
+      }
+    }
+    .pays{text-align:left;border:0;width:100%;color:var(--mc-text);font-family:var(--mc-font);cursor:pointer;min-height:56px;box-sizing:border-box}
     .bar{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--mc-bg);border-top:1px solid var(--mc-divider)}
     .total{font-size:22px;font-weight:700}
     .pick{background:none;border:0;min-height:48px;color:var(--mc-text);font-family:var(--mc-font);cursor:pointer;width:100%;border-radius:12px;padding:4px 8px}
@@ -91,6 +114,7 @@ export class CheckoutPage implements OnInit {
   id = input.required<string>();
   lines = signal<Line[]>([]);
   members = signal<MemberView[]>([]);
+  purchaseDate = signal(formatDate(new Date(), 'yyyy-MM-dd', 'en-US'));
   shipping = signal('');
   payerId = signal<number | null>(null);
   payerOpen = signal(false);
@@ -119,11 +143,11 @@ export class CheckoutPage implements OnInit {
   patch(i: number, p: Partial<Line>) { this.lines.update((ls) => ls.map((l, idx) => (idx === i ? { ...l, ...p } : l))); }
 
   async confirm() {
-    if (!this.anyChecked() || this.payerId() == null) return;
+    if (!this.purchaseDate() || !this.anyChecked() || this.payerId() == null) return;
     this.busy.set(true); this.error2.set('');
     try {
       await this.ordersApi.create(Number(this.id()), {
-        paidBy: this.payerId()!, shippingCents: this.shippingCents(),
+        purchaseDate: this.purchaseDate(), paidBy: this.payerId()!, shippingCents: this.shippingCents(),
         lines: this.lines().filter((l) => l.checked).map((l) => ({ itemId: l.item.id, quantity: l.quantity })),
       });
       await this.router.navigate(['/lists', this.id()], { queryParams: { tab: 'pedidos' }, replaceUrl: true });

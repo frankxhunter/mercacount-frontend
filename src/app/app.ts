@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
-  addOutline, alertCircleOutline, basketOutline, cashOutline, checkmark, checkmarkCircleOutline, chevronBack, chevronDown, chevronForward,
+  addOutline, alertCircleOutline, basketOutline, calendarOutline, cashOutline, checkmark, checkmarkCircleOutline, chevronBack, chevronDown, chevronForward,
   closeCircleOutline, cloudOfflineOutline, copyOutline, createOutline, ellipsisHorizontal, listOutline, mailOutline, peopleOutline,
   personOutline, refreshOutline, removeOutline, searchOutline, shareOutline, trashOutline, repeatOutline,
 } from 'ionicons/icons';
@@ -11,7 +11,7 @@ import { ListsPanel } from './features/lists/lists-panel';
 import { McOfflineBanner } from './shared/components';
 
 addIcons({
-  addOutline, alertCircleOutline, basketOutline, cashOutline, checkmark, checkmarkCircleOutline, chevronBack, chevronDown, chevronForward,
+  addOutline, alertCircleOutline, basketOutline, calendarOutline, cashOutline, checkmark, checkmarkCircleOutline, chevronBack, chevronDown, chevronForward,
   closeCircleOutline, cloudOfflineOutline, copyOutline, createOutline, ellipsisHorizontal, listOutline, mailOutline, peopleOutline,
   personOutline, refreshOutline, removeOutline, searchOutline, shareOutline, trashOutline, repeatOutline,
   'add-outline': addOutline, 'remove-outline': removeOutline, 'search-outline': searchOutline, 'chevron-forward': chevronForward,

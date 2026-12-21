@@ -56,7 +56,7 @@ export const S = {
     },
   },
   checkout: {
-    title: 'Cerrar compra', subtitle: 'Desmarca lo que no ha llegado y ajusta cantidades.', shipping: 'Gastos de envío', pays: 'Paga',
+    title: 'Cerrar compra', subtitle: 'Desmarca lo que no ha llegado y ajusta cantidades.', purchaseDate: 'Fecha de compra', shipping: 'Gastos de envío', pays: 'Paga',
     total: 'Total', confirm: 'Confirmar pedido', notIn: 'No entra en este pedido', saved: 'Pedido guardado. A repartir.',
   },
   create: {
