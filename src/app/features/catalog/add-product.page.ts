@@ -4,10 +4,10 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonInfiniteS
 import { CatalogApi } from '../../core/api/catalog.api';
 import { ItemsApi } from '../../core/api/items.api';
 import { ListsApi } from '../../core/api/lists.api';
-import { OrdersApi } from '../../core/api/orders.api';
+import { star } from 'ionicons/icons';
 import { ApiError } from '../../core/i18n/api-error';
 import { S } from '../../core/i18n/strings';
-import { NewItem, Product } from '../../core/models';
+import { NewItem, Product, SearchResult } from '../../core/models';
 import { MemberView, toMemberViews } from '../../core/models/members';
 import { MeService } from '../../core/services/me.service';
 import { Toast } from '../../core/services/toast.service';
@@ -16,26 +16,6 @@ import { McCardRow, McSheet, McSkeletons, McState, McTile } from '../../shared/c
 import { ItemSheet } from '../items/item-sheet';
 
 type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
-
-function norm(s: string): string {
-  return (s ?? '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
-}
-
-function matchScore(name: string, q: string): number {
-  const n = norm(name);
-  const t = norm(q);
-  if (!t) return 0;
-  if (n === t) return 1000;
-  let score = 0;
-  if (n.startsWith(t + ' ')) score = Math.max(score, 900); // "agua mineral"
-  else if (n.startsWith(t)) score = Math.max(score, 800);    // "aguacate" / "agua..."
-  if (n.includes(' ' + t + ' ')) score = Math.max(score, 700);
-  else if (n.includes(' ' + t)) score = Math.max(score, 650);
-  else if (n.includes(t)) score = Math.max(score, 500);
-  // prefer closer length (more coincidence)
-  score += Math.max(0, 100 - Math.abs(n.length - t.length));
-  return score;
-}
 
 /** Añadir producto (artboard Buscar), ruta /lists/:id/add. */
 @Component({
@@ -74,7 +54,12 @@ function matchScore(name: string, q: string): number {
                   <mc-tile slot="start" [src]="p.imageUrl" [name]="p.name" />
                   <span class="mc-row-title">{{ p.name }}</span>
                   @if (p.packaging) { <span class="mc-secondary">{{ p.packaging }}</span> }
-                  <span slot="end" class="mc-row-title">{{ p.unitPriceCents | cents }}</span>
+                  <span slot="end" class="mc-row-title">
+                    @if (p.favorite) {
+                      <ion-icon class="favorite" [icon]="star" role="img" aria-label="Favorito"></ion-icon>
+                    }
+                    {{ p.unitPriceCents | cents }}
+                  </span>
                 </mc-card-row>
               }
             </div>
@@ -95,6 +80,8 @@ function matchScore(name: string, q: string): number {
       <button type="button" class="mc-btn-primary" [disabled]="postal().length !== 5 || savingPostal()" (click)="savePostal()">{{ t.postalSave }}</button>
     </mc-sheet>`,
   styles: `.search{position:relative;display:flex;align-items:center}
+    mc-card-row{position:relative}
+    .favorite{position:absolute;top:8px;inset-inline-end:12px;color:var(--mc-accent);font-size:12px}
     .search .mc-input{padding-inline:42px 44px}
     .search .mc-input::-webkit-search-cancel-button{display:none}
     .search-icon{position:absolute;inset-inline-start:14px;color:var(--mc-text-muted);font-size:18px;pointer-events:none}
@@ -106,18 +93,17 @@ export class AddProductPage implements OnInit, OnDestroy {
   private readonly catalog = inject(CatalogApi);
   private readonly itemsApi = inject(ItemsApi);
   private readonly lists = inject(ListsApi);
-  private readonly orders = inject(OrdersApi);
+  protected readonly star = star;
   private readonly meSvc = inject(MeService);
   private readonly toast = inject(Toast);
 
   id = input.required<string>();
   q = signal(''); view = signal<View>('idle'); error = signal('');
-  results = signal<Product[]>([]); total = signal(0); page = 0;
+  results = signal<SearchResult[]>([]); total = signal(0); page = 0;
   members = signal<MemberView[]>([]);
   picked = signal<Product | null>(null);
   needsPostal = signal(false); postalSheet = signal(false); postal = signal(''); postalError = signal(''); savingPostal = signal(false);
   meId = computed(() => this.meSvc.me()?.id ?? null);
-  private priorityIds = new Set<number>();
 
   private debounce?: ReturnType<typeof setTimeout>;
   private retry?: ReturnType<typeof setTimeout>;
@@ -128,24 +114,9 @@ export class AddProductPage implements OnInit, OnDestroy {
       const [me, members] = await Promise.all([this.meSvc.load(), this.lists.members(Number(this.id()))]);
       this.members.set(toMemberViews(members));
       if (!me.postalCode) { this.needsPostal.set(true); this.postalSheet.set(true); } // sin código postal no se deja buscar
-      void this.loadPriorityIds();
     } catch (e) { this.view.set('error'); this.error.set(e instanceof ApiError ? e.userMessage : S.common.generic); }
   }
 
-  private async loadPriorityIds() {
-    const id = Number(this.id());
-    const ids = new Set<number>();
-    try {
-      const [items, orders] = await Promise.all([
-        this.itemsApi.list(id).catch(() => []),
-        this.orders.list(id).catch(() => []),
-      ]);
-      for (const it of items) ids.add(it.product.id);
-      for (const o of orders) for (const l of o.lines) ids.add(l.productId);
-      this.priorityIds = ids;
-      if (this.results().length) this.results.set(this.rank(this.results(), this.q()));
-    } catch { /* no bloquea la búsqueda */ }
-  }
   ngOnDestroy() { clearTimeout(this.debounce); clearTimeout(this.retry); }
 
   digits(v: string) { return (v ?? '').replace(/\D/g, '').slice(0, 5); }
@@ -172,7 +143,7 @@ export class AddProductPage implements OnInit, OnDestroy {
       const res = await this.catalog.search(q, this.page, 20);
       if (seq !== this.seq) return;
       const merged = reset ? res.items : this.merge(this.results(), res.items);
-      this.results.set(this.rank(merged, q));
+      this.results.set(merged);
       this.total.set(res.total);
       this.view.set(this.results().length ? 'results' : 'empty');
     } catch (e) {
@@ -193,24 +164,11 @@ export class AddProductPage implements OnInit, OnDestroy {
     (ev as CustomEvent).target && ((ev as CustomEvent).target as HTMLIonInfiniteScrollElement).complete();
   }
 
-  private merge(current: Product[], incoming: Product[]): Product[] {
+  private merge(current: SearchResult[], incoming: SearchResult[]): SearchResult[] {
     const seen = new Set(current.map((p) => p.id));
     const out = [...current];
     for (const p of incoming) if (!seen.has(p.id)) { seen.add(p.id); out.push(p); }
     return out;
-  }
-
-  private rank(items: Product[], q: string): Product[] {
-    const nq = norm(q);
-    return [...items].sort((a, b) => {
-      const sa = matchScore(a.name, nq);
-      const sb = matchScore(b.name, nq);
-      if (sa !== sb) return sb - sa;
-      const pa = this.priorityIds.has(a.id) ? 1 : 0;
-      const pb = this.priorityIds.has(b.id) ? 1 : 0;
-      if (pa !== pb) return pb - pa;
-      return norm(a.name).localeCompare(norm(b.name));
-    });
   }
 
   pick(p: Product) { this.picked.set(p); }
@@ -218,6 +176,7 @@ export class AddProductPage implements OnInit, OnDestroy {
   async addItem(n: NewItem) {
     try {
       await this.itemsApi.add(Number(this.id()), this.meId()!, n);
+      this.results.update(rows => rows.map(p => p.id === n.product.id ? { ...p, favorite: true } : p));
       this.picked.set(null);
       this.toast.show(S.add.added(n.product.name));
     } catch (e) { this.toast.show(e instanceof ApiError ? e.userMessage : S.common.generic); }

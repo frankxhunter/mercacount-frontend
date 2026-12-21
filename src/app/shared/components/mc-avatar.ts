@@ -7,16 +7,21 @@ import { MemberView } from '../../core/models/members';
   selector: 'mc-avatar',
   imports: [IonIcon],
   template: `@if (selectable()) {
-      <button type="button" class="av sel" [class.on]="selected()" [style.background]="color()" [attr.aria-pressed]="selected()" [attr.aria-label]="label()" (click)="toggle.emit()">
-        {{ initial() }}
-        @if (selected()) { <span class="check"><ion-icon name="checkmark" aria-hidden="true"></ion-icon></span> }
+      <button type="button" class="choice" [attr.aria-pressed]="selected()" [attr.aria-label]="label()" (click)="toggle.emit()">
+        <span class="av sel" [class.on]="selected()" [style.background]="color()" aria-hidden="true">
+          {{ initial() }}
+          @if (selected()) { <span class="check"><ion-icon name="checkmark" aria-hidden="true"></ion-icon></span> }
+        </span>
+        @if (caption()) { <span class="caption">{{ caption() }}</span> }
       </button>
     } @else {
       <span class="av" [style.background]="color()" [attr.aria-label]="label()">{{ initial() }}</span>
     }`,
   styles: `:host{display:inline-flex}
     .av{position:relative;display:inline-flex;align-items:center;justify-content:center;width:var(--s,34px);height:var(--s,34px);border-radius:50%;font:800 14px var(--mc-font);color:#1f2a44;border:0;padding:0}
-    .sel{cursor:pointer;min-width:44px;min-height:44px;width:44px;height:44px}
+    .choice{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:0;border:0;border-radius:8px;background:transparent;color:var(--mc-text);cursor:pointer}
+    .caption{width:100%;font:600 13px/1.25 var(--mc-font);text-align:center;overflow-wrap:anywhere}
+    .sel{width:44px;height:44px}
     .sel.on{outline:2px solid var(--mc-accent);outline-offset:2px}
     .check{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:var(--mc-accent);color:var(--mc-on-accent);display:flex;align-items:center;justify-content:center;font-size:12px}`,
   host: { '[style.--s.px]': 'size()' },
@@ -25,6 +30,7 @@ export class McAvatar {
   initial = input('');
   color = input('#B7ECC5');
   label = input('');
+  caption = input('');
   selectable = input(false);
   selected = input(false);
   size = input(34);

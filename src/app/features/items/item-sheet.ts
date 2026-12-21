@@ -24,10 +24,19 @@ import { McAvatar, McSegment, McSheet, McStepper } from '../../shared/components
         </div>
       }
       <div class="mc-stack-12">
-        <span>{{ t.forWhom }}</span>
-        <div class="mc-row" style="flex-wrap:wrap;gap:12px">
+        <div class="mc-row">
+          <span>{{ t.forWhom }}</span>
+          @if (memberIds().length > 1 && meId() !== null) {
+            <button type="button" class="mc-link audience" (click)="toggleAudience()">
+              {{ onlyMe() ? t.everyone : t.onlyMe }}
+            </button>
+          }
+        </div>
+        <div class="participants" role="group" [attr.aria-label]="t.forWhom">
           @for (m of members(); track m.userId) {
-            <mc-avatar [initial]="m.initial" [color]="m.color" [label]="m.name" [selectable]="true" [selected]="participants().includes(m.userId)" (toggle)="toggle(m.userId)" />
+            <mc-avatar [initial]="m.initial" [color]="m.color" [selectable]="true"
+              [label]="m.name" [caption]="captionFor(m)"
+              [selected]="participants().includes(m.userId)" (toggle)="toggle(m.userId)" />
           }
         </div>
       </div>
@@ -37,6 +46,10 @@ import { McAvatar, McSegment, McSheet, McStepper } from '../../shared/components
     }
   </mc-sheet>`,
   styles: `.num{width:72px;text-align:center;color:var(--mc-accent);font-weight:700}
+    .participants{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;
+      padding:6px 4px;scroll-padding-inline:4px;scrollbar-width:thin}
+    .participants mc-avatar{flex:0 0 68px;min-width:0;scroll-snap-align:start}
+    .audience{margin-inline-start:auto;min-height:44px;font-size:13px}
     .unit{width:120px;color:var(--mc-accent);font-weight:700;appearance:auto}`,
 })
 export class ItemSheet {
@@ -58,23 +71,35 @@ export class ItemSheet {
   closed = output<void>();
 
   quantity = signal(1);
-  kind = signal<string>('recurring');
+  kind = signal<string>('once');
   every = signal(1);
   unit = signal<RecurrenceUnit>('week');
   participants = signal<number[]>([]);
+  protected readonly memberIds = computed(() => this.members().map(m => m.userId));
+  protected readonly onlyMe = computed(() => this.participants().length === 1 && this.participants()[0] === this.meId());
 
   constructor() {
-    // Cada vez que se abre, se reinicia con el artículo (edición) o con los valores por defecto (solo el usuario actual).
     effect(() => {
       if (!this.open()) return;
       const it = this.item();
       this.quantity.set(it?.quantity ?? 1);
-      this.kind.set(it?.kind ?? 'recurring');
+      this.kind.set(it?.kind ?? 'once');
       this.every.set(it?.recurrence?.every ?? 1);
       this.unit.set(it ? (it.recurrence?.unit ?? 'month') : 'week');
-      const me = this.meId();
-      this.participants.set(it?.participantIds ?? (me != null ? [me] : []));
+      this.participants.set(it?.participantIds ?? this.memberIds());
     });
+  }
+
+  protected captionFor(member: MemberView) {
+    const first = member.name.split(/\s+/)[0];
+    const shared = this.members().some(m => m.userId !== member.userId
+      && m.name.split(/\s+/)[0] === first);
+    return shared ? member.name : first;
+  }
+
+  toggleAudience() {
+    const me = this.meId();
+    if (me !== null) this.participants.set(this.onlyMe() ? this.memberIds() : [me]);
   }
 
   unitLabel(u: string) { return S.add.units[u]; }
