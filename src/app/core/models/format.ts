@@ -8,4 +8,4 @@ const MEMBER_COLORS = ['#B7ECC5', '#F6DDBE', '#BFD3FA', '#F4C6D7', '#DCCBF5', '#
 export const memberColor = (index: number) => MEMBER_COLORS[((index % MEMBER_COLORS.length) + MEMBER_COLORS.length) % MEMBER_COLORS.length];
 export const initialOf = (name: string | null | undefined, email: string) => ((name?.trim() || email).charAt(0) || '?').toUpperCase();
 export const shortDate = (iso: string) =>
-  new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' }).format(new Date(iso)).replace('.', '');
+  new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', timeZone: iso.length === 10 ? 'UTC' : undefined }).format(new Date(iso)).replace('.', '');

@@ -32,6 +32,6 @@ export interface NewItem {
   kind: 'once' | 'recurring'; recurrence: Recurrence | null; participantIds: number[];
 }
 export interface OrderLine { productId: number; name: string; quantity: number; unitPriceCents: number; participantIds: number[]; }
-export interface Order { id: number; createdAt: string; paidBy: number; shippingCents: number; totalCents: number; lines: OrderLine[]; }
-export interface NewOrder { paidBy: number; shippingCents: number; lines: { itemId: number; quantity: number }[]; }
+export interface Order { id: number; createdAt: string; purchaseDate: string; paidBy: number; shippingCents: number; totalCents: number; lines: OrderLine[]; }
+export interface NewOrder { purchaseDate: string; paidBy: number; shippingCents: number; lines: { itemId: number; quantity: number }[]; }
 export interface Balance { userId: number; balanceCents: number; }

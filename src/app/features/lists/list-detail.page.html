@@ -74,7 +74,7 @@
             <div class="mc-stack-12">
               @for (o of orders(); track o.id) {
                 <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="openOrder.set(o)" (keydown.enter)="openOrder.set(o)">
-                  <span class="mc-row-title">{{ date(o.createdAt) }}</span>
+                  <span class="mc-row-title">{{ date(o.purchaseDate ?? o.createdAt) }}</span>
                   <span class="mc-secondary">{{ s.orders.paidBy(nameOf(o.paidBy)) }}</span>
                   <span slot="end" class="mc-row-title">{{ o.totalCents | cents }}</span>
                 </mc-card-row>
@@ -122,7 +122,7 @@
 
 <mc-sheet [open]="!!openOrder()" [initial]="1" (closed)="openOrder.set(null)">
   @if (openOrder(); as o) {
-    <h2 class="mc-sheet-title">{{ date(o.createdAt) }} · {{ o.totalCents | cents }}</h2>
+    <h2 class="mc-sheet-title">{{ date(o.purchaseDate ?? o.createdAt) }} · {{ o.totalCents | cents }}</h2>
     <p class="mc-secondary" style="margin:0">{{ s.orders.paidBy(nameOf(o.paidBy)) }} · {{ s.orders.byPerson }}</p>
     @for (sec of sections(); track sec.member.userId) {
       <div class="sec">
