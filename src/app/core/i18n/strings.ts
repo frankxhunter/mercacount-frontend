@@ -43,7 +43,8 @@ export const S = {
   },
   add: {
     title: 'Añadir producto', search: 'Buscar en el catálogo…', quantity: 'Cantidad', once: 'Puntual', recurring: 'Recurrente',
-    repeatsEvery: 'Se repite cada', forWhom: '¿Para quién?', add: 'Añadir a la lista', save: 'Guardar cambios',
+    repeatsEvery: 'Se repite cada', forWhom: '¿Para quién?', onlyMe: 'Solo para mí', everyone: 'Para todos',
+    add: 'Añadir a la lista', save: 'Guardar cambios',
     added: (n: string) => `Añadido: ${n}`,
     postalTitle: 'Antes de buscar, dinos tu código postal', postalPlaceholder: '08201', postalSave: 'Guardar código postal',
     preparing: 'Preparando el catálogo de tu zona', preparingJoke: 'Esto tarda un poco la primera vez; ve poniendo la cafetera.',
