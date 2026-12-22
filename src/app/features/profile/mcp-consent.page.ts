@@ -51,7 +51,7 @@ export function approvedCallback(value: string) {
             </label>
           }
         </section>
-        <p class="mc-secondary">Puedes retirar el acceso en Perfil → Integraciones → Servidor MCP.</p>
+        <p class="mc-secondary">Una sesión renovable caduca tras 90 días sin renovarse. Puedes retirar el acceso en Perfil → Integraciones → Servidor MCP.</p>
         <button class="mc-btn-primary" [disabled]="busy() || !canApprove()" (click)="decide(true)">Autorizar acceso</button>
         <button class="mc-btn-outline" [disabled]="busy()" (click)="decide(false)">Cancelar</button>
       } @else { <mc-skeletons [count]="3" /> }
