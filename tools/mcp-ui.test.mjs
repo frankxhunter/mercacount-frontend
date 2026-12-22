@@ -24,6 +24,7 @@ test('login, permisos mínimos, consentimiento, aprobación y revocación indepe
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
   const app = { clientName: 'Demo', clientId: 'demo', scopes: ['lists:read', 'cart:read', 'cart:write', 'lists:write'] };
+  let requested = ['lists:read', 'lists:write'];
   const status = { active: false, mercacount: false, mercadona: false, applications: [{ ...app, id }], oauthEnabled: true, writeEnabled: true };
   const posts = [];
   await page.route('**/*', route => {
@@ -41,7 +42,7 @@ test('login, permisos mínimos, consentimiento, aprobación y revocación indepe
     if (req.headers().authorization !== 'Bearer test') return route.abort();
     if (req.method() === 'POST') posts.push(req.postDataJSON());
     if (pathname === '/api/me/mcp/consent/ref') {
-      return route.fulfill({ json: req.method() === 'POST' ? { redirectUrl: 'https://client.test/ok' } : { ...app, email }, headers });
+      return route.fulfill({ json: req.method() === 'POST' ? { redirectUrl: 'https://client.test/ok' } : { ...app, email, scopes: requested }, headers });
     }
     if (pathname === '/api/me/mcp/list-proposals/' + id) {
       return route.fulfill({ json: {
@@ -70,9 +71,19 @@ test('login, permisos mínimos, consentimiento, aprobación y revocación indepe
   const controls = page.getByRole('checkbox');
   await controls.first().waitFor();
   assert(await controls.first().isChecked());
+  assert.equal(await controls.count(), 2);
+  assert(await controls.nth(1).isChecked());
+  const button = name => page.getByRole('button', { name, exact: true });
+  await button('Autorizar acceso').click();
+  await page.waitForURL('https://client.test/ok');
+  assert.deepEqual(posts.shift(), { approved: true, scopes: ['lists:read', 'lists:write'] });
+
+  requested = app.scopes;
+  await page.goto(origin + '/oauth/consent/ref');
+  await controls.first().waitFor();
+  assert(!(await controls.nth(1).isChecked()));
   assert(await controls.nth(2).isDisabled());
-  assert(!(await controls.nth(3).isChecked()));
-  await controls.nth(3).check();
+  assert(await controls.nth(3).isChecked());
   await controls.first().uncheck();
   await controls.nth(3).filter({ visible: true }).waitFor();
   assert(await controls.nth(3).isDisabled());
@@ -83,7 +94,6 @@ test('login, permisos mínimos, consentimiento, aprobación y revocación indepe
   await controls.nth(1).uncheck();
   await page.locator("input[type=checkbox]:disabled").waitFor();
   assert(!(await controls.nth(2).isChecked()));
-  const button = name => page.getByRole('button', { name, exact: true });
   await button('Autorizar acceso').click();
   await page.waitForURL('https://client.test/ok');
   assert.deepEqual(posts.shift(), { approved: true, scopes: ['lists:read'] });

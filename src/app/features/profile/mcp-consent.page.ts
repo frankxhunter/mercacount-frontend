@@ -82,7 +82,8 @@ export class McpConsentPage {
       if (visit !== this.visit) return;
       if (request.scopes.some(scope => !Object.hasOwn(permissions, scope))) throw new Error();
       this.request.set(request);
-      this.selected.set(request.scopes.filter(s => s === 'lists:read'));
+      this.selected.set(request.scopes.filter(s => s === 'lists:read' ||
+        (s === 'lists:write' && request.scopes.includes('lists:read'))));
     } catch {
       if (visit === this.visit) this.error.set('Solicitud no disponible. Inicia la conexión de nuevo en el mismo navegador.');
     }
