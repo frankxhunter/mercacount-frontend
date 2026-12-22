@@ -61,7 +61,7 @@ import { McSkeletons } from '../../shared/components';
           <button class="mc-btn-outline" [disabled]="busy()" (click)="decide(false)">Cancelar propuesta</button>
         } @else { <p role="status">{{ messages[p.status] }}</p> }
       } @else { <mc-skeletons [count]="3" /> }
-      <a routerLink="/profile/integrations/mcp" class="mc-link">Ir a mis conexiones</a>
+      <a routerLink="/lists" class="mc-link">Ir a la pantalla principal</a>
     </div>
   </ion-content>`,
 })
