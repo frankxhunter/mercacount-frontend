@@ -47,8 +47,10 @@ test('login, permisos mínimos, consentimiento, aprobación y revocación indepe
     if (pathname === '/api/me/mcp/list-proposals/' + id) {
       return route.fulfill({ json: {
         proposalId: id, clientName: 'Demo', listName: 'Familia', listId: 1, expiresAt: new Date(Date.now() + 300000).toISOString(),
-        changes: [{ name: 'Tomate', packaging: '400 g', current: 1, quantity: 2, participants: ['Tú', 'Ana'], recipeAmount: '600 g' }],
-        covered: [{ name: 'Leche', current: 1 }], skipped: ['Aceite en casa'], additionalCents: 120,
+        changes: [{ name: 'Tomate', packaging: '400 g', current: 1, quantity: 2, participants: ['Tú', 'Ana'], recipeAmount: '600 g' },
+          { name: 'Pasta', current: 0, quantity: 1, participants: ['Tú', 'Ana'] },
+          { name: 'Café', current: 0, quantity: 1, participants: ['Tú'] }],
+        covered: [{ name: 'Leche', current: 1, participants: ['Tú'] }], skipped: ['Aceite en casa'], additionalCents: 120,
         status: req.method() === 'POST' ? (req.postDataJSON().approved ? 'applied' : 'cancelled') : 'pending',
       }, headers });
     }
@@ -107,7 +109,8 @@ test('login, permisos mínimos, consentimiento, aprobación y revocación indepe
     await page.goto(origin + '/profile/integrations/mcp/list-proposals/' + id);
     await page.getByText('Familia').waitFor();
     await page.getByText(/Tomate/).waitFor();
-    await page.getByText(/Tú, Ana/).waitFor();
+    await page.getByText('Reparto · Tú, Ana', { exact: true }).waitFor();
+    await page.getByText('Reparto · Tú', { exact: true }).waitFor();
     await page.getByText(/Aceite en casa/).waitFor();
     await button(approved ? 'Aplicar a la lista' : 'Cancelar propuesta').click();
     await page.getByText(approved ? /Cambios aplicados/ : /Propuesta cancelada/).waitFor();
