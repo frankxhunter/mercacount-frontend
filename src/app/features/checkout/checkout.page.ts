@@ -15,14 +15,14 @@ import { hasReliablePrice } from '../../core/models/split';
 import { MeService } from '../../core/services/me.service';
 import { Toast } from '../../core/services/toast.service';
 import { CentsPipe } from '../../shared/pipes/cents.pipe';
-import { McAvatar, McCheckRow, McSheet, McSkeletons, McState } from '../../shared/components';
+import { McHelp, McAvatar, McCheckRow, McSheet, McSkeletons, McState } from '../../shared/components';
 
 interface Line { item: ListItem; checked: boolean; quantity: number; }
 
 /** Cerrar compra (artboard Cerrar), ruta /lists/:id/checkout. */
 @Component({
   selector: 'mc-checkout-page',
-  imports: [FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, McCheckRow, McAvatar, McSheet, McSkeletons, McState, CentsPipe],
+  imports: [McHelp, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, McCheckRow, McAvatar, McSheet, McSkeletons, McState, CentsPipe],
   template: `<ion-header><ion-toolbar style="--background:var(--mc-bg);padding-top:env(safe-area-inset-top)">
       <ion-buttons slot="start"><ion-back-button [defaultHref]="'/lists/' + id()" text="Lista" icon="chevron-back" style="--color:var(--mc-accent);font-weight:700;text-transform:none"></ion-back-button></ion-buttons>
     </ion-toolbar></ion-header>
@@ -54,11 +54,11 @@ interface Line { item: ListItem; checked: boolean; quantity: number; }
             <label for="ship" style="flex:1" class="mc-row-title">{{ t.shipping }}</label>
             <input id="ship" class="mc-input" style="width:110px;text-align:right" inputmode="decimal" [ngModel]="shipping()" (ngModelChange)="shipping.set($event)" name="ship" placeholder="0,00" aria-label="Gastos de envío en euros" /> €
           </div>
-          <button type="button" class="mc-info-card mc-row pays" (click)="payerOpen.set(true)" aria-haspopup="dialog">
+          <div class="mc-row"><button type="button" class="mc-info-card mc-row pays" (click)="payerOpen.set(true)" aria-haspopup="dialog">
             <span class="mc-row-title" style="flex:1">{{ t.pays }}</span>
             @if (payer(); as p) { <mc-avatar [initial]="p.initial" [color]="p.color" [label]="p.name" /><span class="mc-row-title">{{ p.name }}</span> }
             <ion-icon name="chevron-down" aria-hidden="true"></ion-icon>
-          </button>
+          </button><mc-help topic="payer" /></div>
           @if (error2()) { <div class="mc-error-text" role="alert">{{ error2() }}</div> }
         }
       </div>

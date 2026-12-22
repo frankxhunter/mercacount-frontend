@@ -24,7 +24,7 @@
       @switch (current()) {
         @case ('lista') {
           <div class="summary">
-            <div><div class="mc-summary-label">{{ t.mine }}</div><div class="mc-amount">{{ mineCents() | cents }}</div></div>
+            <div><div class="mc-summary-label">{{ t.mine }}<mc-help topic="mine" /></div><div class="mc-amount">{{ mineCents() | cents }}</div></div>
             <div class="r"><div class="mc-summary-label">{{ t.total }}</div><div class="mc-amount">{{ totalCents() | cents }}</div></div>
           </div>
           @if (searching()) {
@@ -60,7 +60,7 @@
                   <mc-tile slot="start" [src]="i.product.imageUrl" [name]="i.product.name" />
                   <span class="mc-row-title">{{ i.product.name }}</span>
                   <span class="mc-secondary">{{ freq(i) }} · {{ nextText(i) }}</span>
-                  @if (i.state === 'scheduled') { <button type="button" class="mc-link add-now" (click)="$event.stopPropagation(); activateNow(i)" (keydown.enter)="$event.stopPropagation()">{{ s.recurring.addNow }}</button> }
+                  @if (i.state === 'scheduled') { <div><button type="button" class="mc-link add-now" (click)="$event.stopPropagation(); activateNow(i)" (keydown.enter)="$event.stopPropagation()">{{ s.recurring.addNow }}</button><mc-help topic="now" /></div> }
                   <span slot="end" class="amount"><span class="mc-row-title">{{ i.quantity * i.product.unitPriceCents | cents }}</span><span class="mc-secondary">x{{ i.quantity }}</span></span>
                 </mc-card-row>
               }
@@ -83,6 +83,7 @@
           }
         }
         @case ('saldos') {
+          <p class="mc-section-label">{{ s.balances.label }}<mc-help topic="balances" /></p>
           @if (tabLoading()) { <mc-skeletons [count]="3" /> }
           @else if (orders().length === 0) { <mc-state icon="cash-outline" [message]="s.balances.empty" /> }
           @else {
@@ -93,7 +94,7 @@
                 @if (summarySub()) { <span class="mc-secondary">{{ summarySub() }}</span> }
               </mc-card-row>
             </div>
-            <p class="mc-section-label">{{ s.balances.label }}</p>
+
             <div class="mc-stack-12">
               @for (b of balanceRows(); track b.userId) {
                 <mc-card-row>
@@ -112,7 +113,7 @@
 
 @if (list() && current() === 'lista') {
   <mc-fab [label]="t.addProduct" [reserveRight]="172" (pressed)="add()" />
-  <button type="button" class="mc-pill-button pill" [disabled]="activeAll().length === 0" (click)="checkout()">{{ t.checkout }}</button>
+  <div class="pill"><button type="button" class="mc-pill-button" [disabled]="activeAll().length === 0" (click)="checkout()">{{ t.checkout }}</button><mc-help topic="checkout" /></div>
 } @else if (list() && current() === 'recurrentes') {
   <mc-fab [label]="t.addProduct" (pressed)="add()" />
 }

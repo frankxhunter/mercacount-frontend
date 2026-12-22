@@ -6,13 +6,13 @@ import { Application, McpApi, McpStatus, permissions, Provider } from '../../cor
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/i18n/api-error';
 import { Toast } from '../../core/services/toast.service';
-import { McSkeletons, McState } from '../../shared/components';
+import { McHelp, McSkeletons, McState } from '../../shared/components';
 
 type Action = 'status' | 'create' | 'mercacount' | 'mercadona' | 'remove';
 
 @Component({
   selector: 'mc-mcp-page',
-  imports: [IonContent, IonIcon, RouterLink, McSkeletons, McState],
+  imports: [McHelp, IonContent, IonIcon, RouterLink, McSkeletons, McState],
   templateUrl: './mcp.page.html',
   styleUrl: './mcp.page.scss',
 })
