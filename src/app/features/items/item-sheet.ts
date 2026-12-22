@@ -3,17 +3,17 @@ import { FormsModule } from '@angular/forms';
 import { S } from '../../core/i18n/strings';
 import { ListItem, NewItem, Product, Recurrence, RecurrenceUnit } from '../../core/models';
 import { MemberView } from '../../core/models/members';
-import { McAvatar, McSegment, McSheet, McStepper } from '../../shared/components';
+import { McHelp, McAvatar, McSegment, McSheet, McStepper } from '../../shared/components';
 
 /** Hoja de producto: la misma para «Añadir producto» y para editar un artículo (5.5 pantallas 2 y 3). */
 @Component({
   selector: 'mc-item-sheet',
-  imports: [FormsModule, McSheet, McStepper, McSegment, McAvatar],
+  imports: [McHelp, FormsModule, McSheet, McStepper, McSegment, McAvatar],
   template: `<mc-sheet [open]="open()" [initial]="0.7" (closed)="closed.emit()">
     @if (product(); as p) {
       <h2 class="mc-sheet-title">{{ p.name }}</h2>
       <div class="mc-row"><span style="flex:1">{{ t.quantity }}</span><mc-stepper [(value)]="quantity" /></div>
-      <mc-segment [options]="kinds" [(value)]="kind" ariaLabel="Tipo de artículo" />
+      <div class="mc-row"><mc-segment style="flex:1;min-width:0" [options]="kinds" [(value)]="kind" ariaLabel="Tipo de artículo" /><mc-help topic="kind" /></div>
       @if (kind() === 'recurring') {
         <div class="mc-row">
           <span style="flex:1">{{ t.repeatsEvery }}</span>
@@ -25,7 +25,7 @@ import { McAvatar, McSegment, McSheet, McStepper } from '../../shared/components
       }
       <div class="mc-stack-12">
         <div class="mc-row">
-          <span>{{ t.forWhom }}</span>
+          <span>{{ t.forWhom }}<mc-help topic="audience" /></span>
           @if (memberIds().length > 1 && meId() !== null) {
             <button type="button" class="mc-link audience" (click)="toggleAudience()">
               {{ onlyMe() ? t.everyone : t.onlyMe }}
@@ -41,7 +41,7 @@ import { McAvatar, McSegment, McSheet, McStepper } from '../../shared/components
         </div>
       </div>
       <button type="button" class="mc-btn-primary" [disabled]="!participants().length" (click)="submit()">{{ item() ? t.save : t.add }}</button>
-      @if (item()?.kind === 'recurring' && item()?.state === 'scheduled') { <button type="button" class="mc-btn-outline" (click)="activate.emit()">{{ recurringText.addNow }}</button> }
+      @if (item()?.kind === 'recurring' && item()?.state === 'scheduled') { <div class="mc-row"><button type="button" class="mc-btn-outline" (click)="activate.emit()">{{ recurringText.addNow }}</button><mc-help topic="now" /></div> }
       @if (item()) { <button type="button" class="mc-btn-outline" style="color:var(--mc-negative);border-color:var(--mc-negative)" (click)="remove.emit()">Quitar de la lista</button> }
     }
   </mc-sheet>`,

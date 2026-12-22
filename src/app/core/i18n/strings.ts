@@ -1,5 +1,15 @@
 /** Todos los textos de la app, en un solo sitio para poder traducir más adelante (5.7). */
 export const S = {
+  help: {
+    mine: { title: 'Mis artículos', text: 'Es lo que te toca pagar por tus productos y tu parte de los compartidos.' },
+    kind: { title: 'Puntual o recurrente', text: 'Un producto puntual se compra una vez. Uno recurrente vuelve a la lista con la frecuencia que elijas.' },
+    audience: { title: '¿Para quién?', text: 'El precio del producto se reparte a partes iguales entre las personas que selecciones.' },
+    checkout: { title: 'Cerrar compra', text: 'Revisa lo que compraste y quién pagó. Al confirmar, se guarda el pedido y se actualizan los saldos.' },
+    balances: { title: 'Saldos', text: 'Comparamos lo que has pagado con tu parte de las compras para calcular cuánto debes o cuánto te deben.' },
+    payer: { title: 'Paga', text: 'Elige a la persona que adelantó el dinero de la compra.' },
+    now: { title: 'Añadir ya', text: 'Añade este producto a la lista actual sin esperar a la próxima fecha programada.' },
+    mcp: { title: 'Servidor MCP', text: 'Es la conexión que permite a un asistente de IA gestionar tus listas desde el chat con los permisos que le concedas.' },
+  },
   common: {
     retry: 'Reintentar', cancel: 'Cancelar', save: 'Guardar', delete: 'Borrar', undo: 'Deshacer', close: 'Cerrar',
     generic: 'Algo ha ido mal. Inténtalo de nuevo.',

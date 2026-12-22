@@ -10,3 +10,4 @@ export * from './mc-logo';
 export * from './mc-state';
 export * from './mc-skeletons';
 export * from './mc-offline-banner';
+export * from './mc-help';

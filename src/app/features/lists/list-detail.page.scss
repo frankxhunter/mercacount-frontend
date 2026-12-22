@@ -8,7 +8,8 @@ ion-item { --background: transparent; --padding-start: 0; --inner-padding-end: 0
 ion-item-option { --background: var(--mc-negative); --color: #1f2a44; font-weight: 800; }
 ion-item-sliding { overflow: visible; border-radius: 14px; }
 .amount { text-align: right; display: flex; flex-direction: column; }
-.pill { position: absolute; right: 16px; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 5; padding: 0 16px; font-size: 15px; background: var(--mc-bg); }
+.pill { position: absolute; right: 16px; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 5; display:flex; align-items:center; background:var(--mc-bg); border-radius:22px; }
+.pill button { padding:0 10px; font-size:15px; }
 .icon-circle { width: 44px; height: 44px; border-radius: 50%; background: var(--mc-surface-2); color: var(--mc-accent); display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
 .pos { color: var(--mc-positive); font-weight: 700; }
 .neg { color: var(--mc-negative); font-weight: 700; }
@@ -18,3 +19,5 @@ ion-item-sliding { overflow: visible; border-radius: 14px; }
 .search { display: flex; gap: 8px; }
 
 .add-now { align-self: flex-start; min-height: 44px; margin: -6px 0 -10px; font-size: 13px; }
+.summary .mc-summary-label { display:flex; align-items:center; min-height:36px; }
+.summary .r .mc-summary-label { justify-content:flex-end; }

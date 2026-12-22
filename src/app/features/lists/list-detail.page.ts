@@ -16,7 +16,7 @@ import { MeService } from '../../core/services/me.service';
 import { Toast } from '../../core/services/toast.service';
 import { ListEventType, RealtimeService } from '../../core/realtime/realtime.service';
 import { CentsPipe } from '../../shared/pipes/cents.pipe';
-import { McAvatar, McAvatarRow, McCardRow, McFab, McSegment, McSheet, McSkeletons, McState, McTile } from '../../shared/components';
+import { McHelp, McAvatar, McAvatarRow, McCardRow, McFab, McSegment, McSheet, McSkeletons, McState, McTile } from '../../shared/components';
 import { ItemSheet } from '../items/item-sheet';
 
 type Tab = 'lista' | 'recurrentes' | 'pedidos' | 'saldos';
@@ -27,7 +27,7 @@ interface PersonSection { member: MemberView; lines: { name: string; quantity: n
 /** Detalle de lista (artboard Lista y Saldos), ruta /lists/:id con ?tab=lista|recurrentes|pedidos|saldos. */
 @Component({
   selector: 'mc-list-detail-page',
-  imports: [FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, IonItem, IonItemSliding, IonItemOptions, IonItemOption,
+  imports: [McHelp, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, IonItem, IonItemSliding, IonItemOptions, IonItemOption,
     McTile, McAvatar, McAvatarRow, McSegment, McCardRow, McFab, McSheet, McSkeletons, McState, ItemSheet, CentsPipe],
   templateUrl: './list-detail.page.html',
   styleUrl: './list-detail.page.scss',
