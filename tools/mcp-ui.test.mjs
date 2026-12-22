@@ -23,7 +23,7 @@ test('login, permisos mínimos, consentimiento, aprobación y revocación indepe
   page.setDefaultTimeout(6000);
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
-  const app = { clientName: 'Demo', clientId: 'demo', scopes: ['lists:read', 'cart:read', 'cart:write'] };
+  const app = { clientName: 'Demo', clientId: 'demo', scopes: ['lists:read', 'cart:read', 'cart:write', 'lists:write'] };
   const status = { active: false, mercacount: false, mercadona: false, applications: [{ ...app, id }], oauthEnabled: true, writeEnabled: true };
   const posts = [];
   await page.route('**/*', route => {
@@ -42,6 +42,14 @@ test('login, permisos mínimos, consentimiento, aprobación y revocación indepe
     if (req.method() === 'POST') posts.push(req.postDataJSON());
     if (pathname === '/api/me/mcp/consent/ref') {
       return route.fulfill({ json: req.method() === 'POST' ? { redirectUrl: 'https://client.test/ok' } : { ...app, email }, headers });
+    }
+    if (pathname === '/api/me/mcp/list-proposals/' + id) {
+      return route.fulfill({ json: {
+        proposalId: id, clientName: 'Demo', listName: 'Familia', listId: 1, expiresAt: new Date(Date.now() + 300000).toISOString(),
+        changes: [{ name: 'Tomate', packaging: '400 g', current: 1, quantity: 2, participants: ['Tú', 'Ana'], recipeAmount: '600 g' }],
+        covered: [{ name: 'Leche', current: 1 }], skipped: ['Aceite en casa'], additionalCents: 120,
+        status: req.method() === 'POST' ? (req.postDataJSON().approved ? 'applied' : 'cancelled') : 'pending',
+      }, headers });
     }
     if (pathname === '/api/me/mcp/proposals/' + id) {
       if (req.method() === 'POST') return route.fulfill({ status: 204, headers });
@@ -63,6 +71,13 @@ test('login, permisos mínimos, consentimiento, aprobación y revocación indepe
   await controls.first().waitFor();
   assert(await controls.first().isChecked());
   assert(await controls.nth(2).isDisabled());
+  assert(!(await controls.nth(3).isChecked()));
+  await controls.nth(3).check();
+  await controls.first().uncheck();
+  await controls.nth(3).filter({ visible: true }).waitFor();
+  assert(await controls.nth(3).isDisabled());
+  assert(!(await controls.nth(3).isChecked()));
+  await controls.first().check();
   await controls.nth(1).check();
   await controls.nth(2).check();
   await controls.nth(1).uncheck();
@@ -77,6 +92,17 @@ test('login, permisos mínimos, consentimiento, aprobación y revocación indepe
   await button('Cancelar').click();
   await page.waitForURL('https://client.test/ok');
   assert.deepEqual(posts.shift(), { approved: false, scopes: [] });
+
+  for (const approved of [true, false]) {
+    await page.goto(origin + '/profile/integrations/mcp/list-proposals/' + id);
+    await page.getByText('Familia').waitFor();
+    await page.getByText(/Tomate/).waitFor();
+    await page.getByText(/Tú, Ana/).waitFor();
+    await page.getByText(/Aceite en casa/).waitFor();
+    await button(approved ? 'Aplicar a la lista' : 'Cancelar propuesta').click();
+    await page.getByText(approved ? /Cambios aplicados/ : /Propuesta cancelada/).waitFor();
+    assert.deepEqual(posts.shift(), { approved });
+  }
 
   await page.goto(origin + '/profile/integrations/mcp/proposals/' + id);
   await page.getByText('Arroz').waitFor();

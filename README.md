@@ -7,6 +7,8 @@ Plan de desarrollo: `docs/plan-frontend.md`. Referencia de la API del backend: `
 
 Añade `https://www.mercacount.app/mcp` en un asistente compatible con Streamable HTTP. Si OAuth está disponible, elige esa opción e inicia sesión en MercaCount. Revisa la aplicación, la cuenta y los permisos. Puedes empezar solo con listas. Leer artículos puede reactivar recurrentes vencidos.
 
+Cuando la edición de listas esté habilitada, concede el permiso de escritura por OAuth. El asistente puede proponer hasta 50 cambios en una lista y mostrar los ingredientes ya cubiertos. Abre el enlace y revisa las cantidades, el reparto y las omisiones. **Aplicar a la lista** guarda el lote sin cambiar el carrito. La propuesta caduca en cinco minutos o antes si vence el acceso.
+
 Para clientes con cabecera Bearer, genera una clave personal en **Perfil → Integraciones → Servidor MCP** y guárdala al crearla. Configura `Authorization: Bearer TU_CLAVE_PERSONAL` en el cliente. Mantén la clave fuera del chat y de la URL.
 
 Vincula Mercadona desde MercaCount con el `refresh_token` de una sesión exclusiva para la integración. El identificador de dispositivo es opcional. Para modificar el carrito, si la escritura está habilitada, abre la propuesta en MercaCount, revisa las cantidades y apruébala antes de que el asistente confirme. Caduca en cinco minutos. No se tramitan pedidos ni pagos.
