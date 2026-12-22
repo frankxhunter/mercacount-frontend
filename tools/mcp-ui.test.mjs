@@ -115,6 +115,8 @@ test('login, permisos mínimos, consentimiento, aprobación y revocación indepe
     await button(approved ? 'Aplicar a la lista' : 'Cancelar propuesta').click();
     await page.getByText(approved ? /Cambios aplicados/ : /Propuesta cancelada/).waitFor();
     assert.deepEqual(posts.shift(), { approved });
+    await page.getByRole('link', { name: 'Ir a la pantalla principal' }).click();
+    await page.waitForURL(origin + '/lists');
   }
 
   await page.goto(origin + '/profile/integrations/mcp/proposals/' + id);
