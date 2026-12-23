@@ -72,6 +72,7 @@ test('login, permisos mínimos, consentimiento, aprobación y revocación indepe
   await page.locator('#login-password').press('Enter');
   const controls = page.getByRole('checkbox');
   await controls.first().waitFor();
+  await page.getByText(/añadir y quitar artículos sin otra confirmación/).waitFor();
   assert(await controls.first().isChecked());
   assert.equal(await controls.count(), 2);
   assert(await controls.nth(1).isChecked());

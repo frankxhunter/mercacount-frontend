@@ -43,7 +43,7 @@ export function approvedCallback(value: string) {
                 @switch (scope) {
                   @case ('lists:read') { <span class="mc-secondary">La consulta puede reactivar artículos recurrentes vencidos. Se vinculará MercaCount si hace falta.</span> }
                   @case ('cart:read') { <span class="mc-secondary">Vincula Mercadona desde tu perfil. El asistente nunca recibe las credenciales de la tienda.</span> }
-                  @case ('lists:write') { <span class="mc-secondary">Requiere leer las listas. Revisarás cada cambio antes de aplicarlo.</span> }
+                  @case ('lists:write') { <span class="mc-secondary">El asistente podrá añadir y quitar artículos sin otra confirmación. Si pide fijar una cantidad exacta, revisarás todos los cambios juntos.</span> }
                   @case ('cart:write') { <span class="mc-secondary">Requiere ambas lecturas y tu aprobación para cada propuesta. Sin pedidos ni pagos.</span> }
                   @case ('offline_access') { <span class="mc-secondary">Permite renovar el acceso sin volver a iniciar sesión.</span> }
                 }
