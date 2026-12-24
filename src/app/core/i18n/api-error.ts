@@ -19,6 +19,10 @@ export class ApiError extends Error {
 
 // Mensajes de API.md (texto plano en inglés) → español. Los nombres exactos pueden variar un poco: se compara por fragmento.
 const KNOWN: { match: RegExp; kind: ApiErrorKind; message: string }[] = [
+  { match: /lidl product no longer available/i, kind: 'validation', message: 'El artículo de Lidl ya no está disponible. Actualiza la búsqueda.' },
+  { match: /enter the price on the receipt/i, kind: 'validation', message: 'Falta un precio. Actualiza la compra e indica el importe del ticket.' },
+  { match: /contains products from another store/i, kind: 'validation', message: 'Hay productos de la otra tienda. Revisa también los recurrentes antes de cambiar.' },
+  { match: /product not allowed/i, kind: 'validation', message: 'Esta lista ya no admite productos de esa tienda.' },
   { match: /user is disabled/i, kind: 'user-disabled', message: S.errors.confirmEmail },
   { match: /set your postal code first/i, kind: 'postal-required', message: S.add.postalTitle },
   { match: /postal code must have 5 digits|invalid postal code/i, kind: 'validation', message: S.errors.postalInvalid },

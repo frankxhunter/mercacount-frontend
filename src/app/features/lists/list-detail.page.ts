@@ -1,3 +1,4 @@
+import { storeLabel, lidlNotice, stores } from '../../core/models/stores';
 import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -112,7 +113,7 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
       const ids = l.participantIds.length ? l.participantIds : [o.paidBy];
       splitCents(l.quantity * l.unitPriceCents, ids.length).forEach((c, i) => {
         const sec = map.get(ids[i]); if (!sec) return;
-        sec.lines.push({ name: l.name, quantity: l.quantity, cents: c }); sec.subtotal += c;
+        sec.lines.push({ name: l.name + ' · ' + storeLabel(l.store), quantity: l.quantity, cents: c }); sec.subtotal += c;
       });
     }
     if (o.shippingCents) splitCents(o.shippingCents, ms.length).forEach((c, i) => { const sec = map.get(ms[i].userId)!; sec.shippingCents = c; sec.subtotal += c; });
@@ -195,11 +196,28 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
   }
 
   // ----- menú ⋯ -----
+  readonly storeLabel = storeLabel;
+
+  async changeStore() {
+    const alert = await this.alerts.create({
+      header: 'Tiendas de la lista',
+      message: lidlNotice,
+      inputs: stores.map(o => ({ ...o, type: 'radio' as const, checked: o.value === this.list()?.defaultStore })),
+      buttons: [{ text: S.common.cancel, role: 'cancel' }, { text: S.common.save, handler: async (value: string) => {
+        if (value === this.list()?.defaultStore) return;
+        try { this.list.set(await this.lists.changeStore(this.listId(), value)); }
+        catch (e) { this.toast.show(e instanceof ApiError ? e.userMessage : S.common.generic); }
+      } }],
+    });
+    await alert.present();
+  }
+
   async menu() {
     const sheet = await this.actions.create({
       cssClass: 'mc-action-sheet',
       buttons: [
         { text: S.detail.menu.members, handler: () => { this.router.navigate(['/lists', this.id(), 'members']); } },
+        { text: 'Cambiar tiendas', handler: () => { this.changeStore(); } },
         { text: S.detail.menu.rename, handler: () => { this.rename(); } },
         { text: S.detail.menu.leave, handler: () => { this.confirmLeave(); } },
         ...(this.isCreator() ? [{ text: S.detail.menu.delete, role: 'destructive', handler: () => { this.confirmDelete(); } }] : []),

@@ -1,3 +1,4 @@
+import { storeLabel } from '../../core/models/stores';
 import { Component, OnInit, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -27,7 +28,7 @@ import { McCardRow, McFab, McLogo, McSheet, McSkeletons, McState, McTile } from 
             <mc-card-row [pressable]="true" role="button" tabindex="0" [class.active]="layout.activeListId() === l.id" (click)="open(l)" (keydown.enter)="open(l)">
               <mc-tile slot="start" [initial]="l.name.charAt(0).toUpperCase()" />
               <span class="mc-row-title">{{ l.name }}</span>
-              <span class="mc-secondary">{{ t.members(l.memberCount) }}</span>
+              <span class="mc-secondary">{{ storeLabel(l.defaultStore) }} · {{ t.members(l.memberCount) }}</span>
               <ion-icon slot="end" name="chevron-forward" class="mc-muted" aria-hidden="true"></ion-icon>
             </mc-card-row>
           }
@@ -52,6 +53,7 @@ import { McCardRow, McFab, McLogo, McSheet, McSkeletons, McState, McTile } from 
     mc-card-row.active{background:var(--mc-surface-2)}`,
 })
 export class ListsPanel implements OnInit {
+  readonly storeLabel = storeLabel;
   protected readonly t = S.lists;
   protected readonly common = S.common;
   private readonly api = inject(ListsApi);

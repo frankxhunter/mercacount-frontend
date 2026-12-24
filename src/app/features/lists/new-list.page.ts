@@ -1,3 +1,4 @@
+import { stores, lidlNotice } from '../../core/models/stores';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -5,11 +6,11 @@ import { IonContent } from '@ionic/angular';
 import { ListsApi } from '../../core/api/lists.api';
 import { ApiError } from '../../core/i18n/api-error';
 import { S } from '../../core/i18n/strings';
-import { McTile } from '../../shared/components';
+import { McTile, McSegment } from '../../shared/components';
 
 @Component({
   selector: 'mc-new-list-page',
-  imports: [IonContent, FormsModule, RouterLink, McTile],
+  imports: [IonContent, FormsModule, RouterLink, McTile, McSegment],
   template: `<ion-content>
     <div class="mc-page" style="max-width:480px">
       <div class="mc-topbar"><a class="mc-link" routerLink="/lists" style="min-height:44px;display:inline-flex;align-items:center">{{ common.cancel }}</a></div>
@@ -23,7 +24,9 @@ import { McTile } from '../../shared/components';
       </div>
       <div class="mc-info-card">
         <div class="mc-row-title">{{ t.storeTitle }}</div>
-        <div class="mc-secondary">{{ t.storeText }}</div>
+        <mc-segment [options]="stores" [(value)]="store" ariaLabel="Tiendas de la lista" />
+        @if (store() !== 'lidl') { <p class="mc-secondary">{{ t.storeText }}</p> }
+        @if (store() !== 'mercadona') { <p class="mc-secondary">{{ lidlNotice }}</p> }
       </div>
       @if (error()) { <div class="mc-error-text" role="alert">{{ error() }}</div> }
       <div class="mc-spacer"></div>
@@ -32,6 +35,9 @@ import { McTile } from '../../shared/components';
   </ion-content>`,
 })
 export class NewListPage {
+  readonly stores = stores;
+  readonly lidlNotice = lidlNotice;
+  readonly store = signal('mercadona');
   protected readonly t = S.create;
   protected readonly common = S.common;
   private readonly api = inject(ListsApi);
@@ -43,7 +49,7 @@ export class NewListPage {
     if (!n || this.busy()) return;
     this.busy.set(true); this.error.set('');
     try {
-      const l = await this.api.create(n, 'mercadona');
+      const l = await this.api.create(n, this.store());
       await this.router.navigate(['/lists', l.id, 'invite'], { replaceUrl: true, state: { name: l.name } });
     } catch (e) { this.error.set(e instanceof ApiError ? e.userMessage : S.common.generic); }
     finally { this.busy.set(false); }

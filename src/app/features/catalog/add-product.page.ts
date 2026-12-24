@@ -1,3 +1,4 @@
+import { stores, storeLabel, lidlNotice } from '../../core/models/stores';
 import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner, IonToolbar } from '@ionic/angular';
@@ -12,7 +13,7 @@ import { MemberView, toMemberViews } from '../../core/models/members';
 import { MeService } from '../../core/services/me.service';
 import { Toast } from '../../core/services/toast.service';
 import { CentsPipe } from '../../shared/pipes/cents.pipe';
-import { McCardRow, McSheet, McSkeletons, McState, McTile } from '../../shared/components';
+import { McSegment, McCardRow, McSheet, McSkeletons, McState, McTile } from '../../shared/components';
 import { ItemSheet } from '../items/item-sheet';
 
 type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
@@ -21,16 +22,25 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
 @Component({
   selector: 'mc-add-product-page',
   imports: [FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner,
-    McCardRow, McTile, McSkeletons, McState, McSheet, ItemSheet, CentsPipe],
+    McSegment, McCardRow, McTile, McSkeletons, McState, McSheet, ItemSheet, CentsPipe],
   template: `<ion-header><ion-toolbar style="--background:var(--mc-bg);padding-top:env(safe-area-inset-top)">
       <ion-buttons slot="start"><ion-back-button [defaultHref]="'/lists/' + id()" text="Lista" icon="chevron-back" style="--color:var(--mc-accent);font-weight:700;text-transform:none"></ion-back-button></ion-buttons>
     </ion-toolbar></ion-header>
     <ion-content>
       <div class="mc-page" style="padding-top:8px">
         <h1 class="mc-title-24">{{ t.title }}</h1>
+        @if (selection() === 'both') {
+          <mc-segment [options]="stores" [value]="store()" (valueChange)="filterStore($event)" ariaLabel="Filtrar por tienda" />
+        }
+        @if (store() && store() !== 'mercadona') {
+          <div class="mc-secondary">
+            @if (lidlStore()) { Lidl · {{ lidlStore() }} · Precios y disponibilidad de la última consulta }
+            @else { {{ lidlNotice }} }
+          </div>
+        }
         <div class="search">
           <ion-icon class="search-icon" name="search-outline" aria-hidden="true"></ion-icon>
-          <input #searchInput class="mc-input" type="search" [ngModel]="q()" (ngModelChange)="onType($event)" name="q" [placeholder]="t.search" aria-label="Buscar en el catálogo" [disabled]="needsPostal()" />
+          <input #searchInput class="mc-input" type="search" [ngModel]="q()" (ngModelChange)="onType($event)" name="q" [placeholder]="t.search" aria-label="Buscar en el catálogo" [disabled]="!store() || needsPostal()" />
           @if (q()) {
             <button type="button" class="search-clear" aria-label="Limpiar búsqueda" (click)="onType(''); searchInput.focus()">
               <ion-icon name="close-circle-outline" aria-hidden="true"></ion-icon>
@@ -53,7 +63,7 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
                 <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="pick(p)" (keydown.enter)="pick(p)">
                   <mc-tile slot="start" [src]="p.imageUrl" [name]="p.name" />
                   <span class="mc-row-title">{{ p.name }}</span>
-                  @if (p.packaging) { <span class="mc-secondary">{{ p.packaging }}</span> }
+                  <span class="mc-secondary">{{ storeLabel(p.store) }} @if (p.packaging) { · {{ p.packaging }} }</span>
                   <span slot="end" class="mc-row-title">
                     @if (p.favorite) {
                       <ion-icon class="favorite" [icon]="star" role="img" aria-label="Favorito"></ion-icon>
@@ -109,11 +119,38 @@ export class AddProductPage implements OnInit, OnDestroy {
   private retry?: ReturnType<typeof setTimeout>;
   private seq = 0;
 
+  readonly stores = stores;
+  readonly storeLabel = storeLabel;
+  readonly lidlNotice = lidlNotice;
+  readonly selection = signal('');
+  readonly store = signal('');
+  readonly lidlStore = signal<string | null>(null);
+
+  private missingPostal = false;
+
+  filterStore(value: string) {
+    this.store.set(value);
+    this.needsPostal.set(value !== 'lidl' && this.missingPostal);
+    ++this.seq;
+    clearTimeout(this.debounce);
+    clearTimeout(this.retry);
+    if (this.needsPostal()) {
+      this.view.set('idle');
+      this.postalSheet.set(true);
+    } else if (value === 'lidl' || this.q().trim()) {
+      void this.search(true);
+    } else {
+      this.onType('');
+    }
+  }
+
   async ngOnInit() {
     try {
-      const [me, members] = await Promise.all([this.meSvc.load(), this.lists.members(Number(this.id()))]);
+      const [me, members, list] = await Promise.all([this.meSvc.load(), this.lists.members(Number(this.id())), this.lists.get(Number(this.id()))]);
+      this.selection.set(list.defaultStore);
+      this.missingPostal = !me.postalCode;
       this.members.set(toMemberViews(members));
-      if (!me.postalCode) { this.needsPostal.set(true); this.postalSheet.set(true); } // sin código postal no se deja buscar
+      this.filterStore(list.defaultStore);
     } catch (e) { this.view.set('error'); this.error.set(e instanceof ApiError ? e.userMessage : S.common.generic); }
   }
 
@@ -123,7 +160,7 @@ export class AddProductPage implements OnInit, OnDestroy {
 
   onType(v: string) {
     this.q.set(v); clearTimeout(this.debounce); clearTimeout(this.retry);
-    if (!v.trim()) {
+    if (!v.trim() && this.store() !== 'lidl') {
       ++this.seq;
       this.results.set([]);
       this.total.set(0);
@@ -136,12 +173,14 @@ export class AddProductPage implements OnInit, OnDestroy {
   }
 
   async search(reset: boolean) {
-    const q = this.q().trim(); if (!q) return;
+    const q = this.q().trim(); if (!this.store()) return void this.ngOnInit();
+    if (!q && this.store() !== 'lidl') return;
     const seq = ++this.seq;
     if (reset) { this.page = 0; this.view.set('loading'); }
     try {
-      const res = await this.catalog.search(q, this.page, 20);
+      const res = await this.catalog.search(q, this.page, 20, this.store());
       if (seq !== this.seq) return;
+      this.lidlStore.set(res.lidlStore ?? null);
       const merged = reset ? res.items : this.merge(this.results(), res.items);
       this.results.set(merged);
       this.total.set(res.total);
@@ -187,6 +226,7 @@ export class AddProductPage implements OnInit, OnDestroy {
     this.savingPostal.set(true); this.postalError.set('');
     try {
       await this.meSvc.update({ postalCode: this.postal() });
+      this.missingPostal = false;
       this.needsPostal.set(false);
       if (this.q().trim()) this.search(true);
     } catch (e) {

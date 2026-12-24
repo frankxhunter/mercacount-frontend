@@ -19,6 +19,7 @@
         <mc-avatar-row [members]="members()" />
       </div>
 
+      <button class="mc-link" type="button" (click)="changeStore()">{{ storeLabel(l.defaultStore) }} ▾</button>
       <mc-segment [options]="options" [value]="current()" (valueChange)="go($event)" ariaLabel="Secciones de la lista" />
 
       @switch (current()) {
@@ -27,6 +28,9 @@
             <div><div class="mc-summary-label">{{ t.mine }}<mc-help topic="mine" /></div><div class="mc-amount">{{ mineCents() | cents }}</div></div>
             <div class="r"><div class="mc-summary-label">{{ t.total }}</div><div class="mc-amount">{{ totalCents() | cents }}</div></div>
           </div>
+          @if (active().length < activeAll().length) {
+            <div class="mc-secondary">Total parcial · Faltan precios en {{ activeAll().length - active().length }} artículos.</div>
+          }
           @if (searching()) {
             <input class="mc-input" type="search" [ngModel]="filter()" (ngModelChange)="filter.set($event)" name="filter" [placeholder]="t.searchPlaceholder" aria-label="Filtrar artículos" />
           }
@@ -41,8 +45,8 @@
                     <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="editing.set(i)" (keydown.enter)="editing.set(i)">
                       <mc-tile slot="start" [src]="i.product.imageUrl" [name]="i.product.name" />
                       <span class="mc-row-title">{{ i.product.name }}</span>
-                      <span class="mc-secondary">{{ t.addedBy(nameOf(i.addedBy), i.quantity) }}</span>
-                      <span slot="end" class="amount"><span class="mc-row-title">{{ i.quantity * i.product.unitPriceCents | cents }}</span><span class="mc-secondary">{{ freq(i) }}</span></span>
+                      <span class="mc-secondary">{{ storeLabel(i.product.store) }} · {{ t.addedBy(nameOf(i.addedBy), i.quantity) }}</span>
+                      <span slot="end" class="amount"><span class="mc-row-title">{{ i.product.unitPriceCents ? (i.quantity * i.product.unitPriceCents | cents) : 'Sin precio' }}</span><span class="mc-secondary">{{ freq(i) }}</span></span>
                     </mc-card-row>
                   </ion-item>
                   <ion-item-options side="end"><ion-item-option expandable (click)="removeItem(i)">{{ s.common.delete }}</ion-item-option></ion-item-options>
@@ -59,9 +63,9 @@
                 <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="editing.set(i)" (keydown.enter)="editing.set(i)">
                   <mc-tile slot="start" [src]="i.product.imageUrl" [name]="i.product.name" />
                   <span class="mc-row-title">{{ i.product.name }}</span>
-                  <span class="mc-secondary">{{ freq(i) }} · {{ nextText(i) }}</span>
+                  <span class="mc-secondary">{{ storeLabel(i.product.store) }} · {{ freq(i) }} · {{ nextText(i) }}</span>
                   @if (i.state === 'scheduled') { <div><button type="button" class="mc-link add-now" (click)="$event.stopPropagation(); activateNow(i)" (keydown.enter)="$event.stopPropagation()">{{ s.recurring.addNow }}</button><mc-help topic="now" /></div> }
-                  <span slot="end" class="amount"><span class="mc-row-title">{{ i.quantity * i.product.unitPriceCents | cents }}</span><span class="mc-secondary">x{{ i.quantity }}</span></span>
+                  <span slot="end" class="amount"><span class="mc-row-title">{{ i.product.unitPriceCents ? (i.quantity * i.product.unitPriceCents | cents) : 'Sin precio' }}</span><span class="mc-secondary">x{{ i.quantity }}</span></span>
                 </mc-card-row>
               }
             </div>

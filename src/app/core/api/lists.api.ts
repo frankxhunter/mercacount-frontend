@@ -11,6 +11,9 @@ export class ListsApi {
   list() { return firstValueFrom(this.http.get<ShoppingList[]>(apiUrl('/lists'))); }
   get(id: number) { return firstValueFrom(this.http.get<ShoppingList>(apiUrl(`/lists/${id}`))); }
   create(name: string, defaultStore = 'mercadona') { return firstValueFrom(this.http.post<ShoppingList>(apiUrl('/lists'), { name, defaultStore })); }
+  changeStore(id: number, defaultStore: string) {
+    return firstValueFrom(this.http.patch<ShoppingList>(apiUrl(`/lists/${id}`), { defaultStore }));
+  }
   rename(id: number, name: string) { return firstValueFrom(this.http.patch<ShoppingList>(apiUrl(`/lists/${id}`), { name })); }
   remove(id: number) { return firstValueFrom(this.http.delete<void>(apiUrl(`/lists/${id}`))); }
 

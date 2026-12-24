@@ -72,7 +72,7 @@ export const S = {
   },
   create: {
     title: 'Nueva lista', subtitle: 'Ponle un nombre que todos entiendan (nada de «Lista 1»).', create: 'Crear lista', placeholder: 'Casa',
-    storeTitle: 'Tienda: Mercadona', storeText: 'Los productos y precios dependen de tu código postal.',
+    storeTitle: 'Tiendas de la lista', storeText: 'Los productos y precios de Mercadona dependen de tu código postal.',
   },
   invite: {
     created: (n: string) => `¡Lista «${n}» creada!`, subtitle: 'Ahora invita a quien comparta la compra contigo.',

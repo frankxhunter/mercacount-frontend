@@ -8,11 +8,11 @@ export interface ShoppingList { id: number; name: string; defaultStore: string; 
 export interface Member { userId: number; email: string; displayName: string | null; joinedAt: string; }
 export interface Invitation { id: number; code: string; link: string; expiresAt: string; revoked: boolean; }
 export interface Product {
-  id: number; externalId: string; name: string; packaging: string | null; category: string | null;
+  id: number; externalId: string; store: string; name: string; packaging: string | null; category: string | null;
   unitPriceCents: number; referencePriceCents: number | null; referenceFormat: string | null; imageUrl: string | null;
 }
 export interface SearchResult extends Product { favorite: boolean; }
-export interface ProductPage { items: SearchResult[]; page: number; size: number; total: number; }
+export interface ProductPage { lidlStore?: string | null; items: SearchResult[]; page: number; size: number; total: number; }
 
 // Contratos propuestos (5.9): aún no existen en el backend.
 export type RecurrenceUnit = 'day' | 'week' | 'month' | 'year';
@@ -32,7 +32,7 @@ export interface NewItem {
   product: Product; quantity: number;
   kind: 'once' | 'recurring'; recurrence: Recurrence | null; participantIds: number[];
 }
-export interface OrderLine { productId: number; name: string; quantity: number; unitPriceCents: number; participantIds: number[]; }
+export interface OrderLine { store: string; productId: number; name: string; quantity: number; unitPriceCents: number; participantIds: number[]; }
 export interface Order { id: number; createdAt: string; purchaseDate: string; paidBy: number; shippingCents: number; totalCents: number; lines: OrderLine[]; }
-export interface NewOrder { purchaseDate: string; paidBy: number; shippingCents: number; lines: { itemId: number; quantity: number }[]; }
+export interface NewOrder { purchaseDate: string; paidBy: number; shippingCents: number; lines: { itemId: number; quantity: number; unitPriceCents?: number }[]; }
 export interface Balance { userId: number; balanceCents: number; }

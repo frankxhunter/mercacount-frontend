@@ -6,8 +6,6 @@ export function splitCents(total: number, parts: number): number[] {
   return Array.from({ length: parts }, () => base + (rest-- > 0 ? 1 : 0));
 }
 
-/**
- * PENDIENTE de confirmar con el backend (plan, sección 7): los precios de fruta, carne y pescado a granel pueden no ser
- * fiables. Cuando haya un criterio verificado, devuélvelo aquí y los totales dejarán de usar esos productos.
- */
-export function hasReliablePrice(_product: { unitPriceCents: number }): boolean { return true; }
+export function hasReliablePrice(product: { unitPriceCents: number }): boolean {
+  return product.unitPriceCents > 0;
+}

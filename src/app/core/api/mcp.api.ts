@@ -85,6 +85,7 @@ export class McpApi {
 }
 
 interface ListChange extends Product {
+  store: string;
   current: number;
   packaging?: string;
   participants: string[];

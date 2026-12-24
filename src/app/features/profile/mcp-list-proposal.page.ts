@@ -1,3 +1,4 @@
+import { storeLabel } from '../../core/models/stores';
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -27,7 +28,7 @@ import { McSkeletons } from '../../shared/components';
           <h2 class="mc-sheet-title">Cambios en la lista</h2>
           @for (line of p.changes; track $index) {
             <div>
-              <strong>{{ line.name }} · {{ line.packaging || 'Formato sin confirmar' }}</strong>
+              <strong>{{ line.name }} · {{ storeLabel(line.store) }} · {{ line.packaging || 'Formato sin confirmar' }}</strong>
               <p>{{ line.current }} → {{ line.quantity }} uds. @if (!line.quantity) { · Quitar de la lista }</p>
               @if (line.recipeAmount) { <p>Receta · {{ line.recipeAmount }}</p> }
               @if (line.separate) { <p>Compra puntual. La recurrente sigue igual.</p> }
@@ -43,7 +44,7 @@ import { McSkeletons } from '../../shared/components';
           <section class="mc-info-card mc-stack-12">
             <h2 class="mc-sheet-title">Ya cubierto</h2>
             @for (line of p.covered; track $index) {
-              <p>{{ line.current }} × {{ line.name }} {{ line.packaging }}
+              <p>{{ line.current }} × {{ line.name }} · {{ storeLabel(line.store) }} {{ line.packaging }}
                 @if (line.recipeAmount) { · Receta {{ line.recipeAmount }} }
                 · {{ line.participants.join(', ') }}</p>
             }
@@ -66,6 +67,7 @@ import { McSkeletons } from '../../shared/components';
   </ion-content>`,
 })
 export class McpListProposalPage {
+  readonly storeLabel = storeLabel;
   private readonly api = inject(McpApi);
   private readonly route = inject(ActivatedRoute);
   private visit = 0;

@@ -1,3 +1,4 @@
+import { storeLabel } from '../../core/models/stores';
 import { Component, computed, effect, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { S } from '../../core/i18n/strings';
@@ -12,6 +13,7 @@ import { McHelp, McAvatar, McSegment, McSheet, McStepper } from '../../shared/co
   template: `<mc-sheet [open]="open()" [initial]="0.7" (closed)="closed.emit()">
     @if (product(); as p) {
       <h2 class="mc-sheet-title">{{ p.name }}</h2>
+      <div class="mc-secondary">{{ storeLabel(p.store) }} @if (p.packaging) { · {{ p.packaging }} }</div>
       <div class="mc-row"><span style="flex:1">{{ t.quantity }}</span><mc-stepper [(value)]="quantity" /></div>
       <div class="mc-row"><mc-segment style="flex:1;min-width:0" [options]="kinds" [(value)]="kind" ariaLabel="Tipo de artículo" /><mc-help topic="kind" /></div>
       @if (kind() === 'recurring') {
@@ -53,6 +55,7 @@ import { McHelp, McAvatar, McSegment, McSheet, McStepper } from '../../shared/co
     .unit{width:120px;color:var(--mc-accent);font-weight:700;appearance:auto}`,
 })
 export class ItemSheet {
+  readonly storeLabel = storeLabel;
   protected readonly t = S.add;
   protected readonly units: RecurrenceUnit[] = ['day', 'week', 'month', 'year'];
   protected readonly kinds = [{ value: 'once', label: S.add.once }, { value: 'recurring', label: S.add.recurring }];

@@ -1,3 +1,4 @@
+import { storeLabel } from '../../core/models/stores';
 import { formatDate } from '@angular/common';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -11,13 +12,12 @@ import { S } from '../../core/i18n/strings';
 import { ListItem } from '../../core/models';
 import { centsFromEuros } from '../../core/models/format';
 import { MemberView, toMemberViews } from '../../core/models/members';
-import { hasReliablePrice } from '../../core/models/split';
 import { MeService } from '../../core/services/me.service';
 import { Toast } from '../../core/services/toast.service';
 import { CentsPipe } from '../../shared/pipes/cents.pipe';
 import { McHelp, McAvatar, McCheckRow, McSheet, McSkeletons, McState } from '../../shared/components';
 
-interface Line { item: ListItem; checked: boolean; quantity: number; }
+interface Line { item: ListItem; checked: boolean; quantity: number; receipt?: string; }
 
 /** Cerrar compra (artboard Cerrar), ruta /lists/:id/checkout. */
 @Component({
@@ -38,8 +38,17 @@ interface Line { item: ListItem; checked: boolean; quantity: number; }
         @else {
           <div class="mc-stack-12">
             @for (l of lines(); track l.item.id; let i = $index) {
-              <mc-check-row [imageUrl]="l.item.product.imageUrl" [name]="l.item.product.name" [unitCents]="l.item.product.unitPriceCents"
+              <mc-check-row [imageUrl]="l.item.product.imageUrl" [name]="l.item.product.name + ' · ' + storeLabel(l.item.product.store)" [unitCents]="price(l)"
                 [checked]="l.checked" (checkedChange)="patch(i, { checked: $event })" [quantity]="l.quantity" (quantityChange)="patch(i, { quantity: $event })" />
+              @if (l.checked && l.item.product.store === 'lidl') {
+                <label class="mc-row mc-secondary">
+                  <span class="mc-spacer">Precio por unidad (€){{ l.item.product.unitPriceCents ? ' · opcional' : ' · obligatorio' }}</span>
+                  <input class="mc-input" style="width:110px;text-align:right" inputmode="decimal"
+                    [attr.aria-label]="'Precio en euros de ' + l.item.product.name"
+                    [placeholder]="l.item.product.unitPriceCents ? (l.item.product.unitPriceCents | cents) : '0,00'"
+                    [ngModel]="l.receipt" (ngModelChange)="patch(i, { receipt: $event })" />
+                </label>
+              }
             }
           </div>
           <div class="mc-info-card mc-row">
@@ -66,8 +75,8 @@ interface Line { item: ListItem; checked: boolean; quantity: number; }
 
     @if (!loading() && !error() && lines().length) {
       <div class="bar">
-        <div><div class="mc-summary-label">{{ t.total }}</div><div class="total">{{ totalCents() | cents }}</div></div>
-        <button type="button" class="mc-btn-primary" style="width:auto;flex:1;max-width:240px" [disabled]="busy() || !anyChecked() || !purchaseDate()" (click)="confirm()">{{ t.confirm }}</button>
+        <div><div class="mc-summary-label">{{ missingPrice() ? 'Total parcial' : t.total }}</div><div class="total">{{ totalCents() | cents }}</div></div>
+        <button type="button" class="mc-btn-primary" style="width:auto;flex:1;max-width:240px" [disabled]="busy() || missingPrice() || !anyChecked() || !purchaseDate()" (click)="confirm()">{{ t.confirm }}</button>
       </div>
     }
 
@@ -101,6 +110,7 @@ interface Line { item: ListItem; checked: boolean; quantity: number; }
     .pick.on{background:var(--mc-surface-2)}`,
 })
 export class CheckoutPage implements OnInit {
+  readonly storeLabel = storeLabel;
   protected readonly t = S.checkout;
   protected readonly common = S.common;
   protected readonly lists = S.lists;
@@ -123,8 +133,14 @@ export class CheckoutPage implements OnInit {
   payer = computed(() => this.members().find((m) => m.userId === this.payerId()) ?? null);
   anyChecked = computed(() => this.lines().some((l) => l.checked));
   shippingCents = computed(() => centsFromEuros(this.shipping() || '0'));
+  price(line: Line): number {
+    const raw = line.receipt?.trim();
+    if (!raw) return line.item.product.unitPriceCents;
+    return /^\d{1,7}([.,]\d{1,2})?$/.test(raw) ? centsFromEuros(raw) : 0;
+  }
+  missingPrice = computed(() => this.lines().some(l => l.checked && !this.price(l)));
   /** Total = líneas marcadas + envío. Solo para mostrar: el backend recalcula al guardar. */
-  totalCents = computed(() => this.lines().filter((l) => l.checked && hasReliablePrice(l.item.product)).reduce((s, l) => s + l.quantity * l.item.product.unitPriceCents, 0) + this.shippingCents());
+  totalCents = computed(() => this.lines().filter((l) => l.checked).reduce((s, l) => s + l.quantity * this.price(l), 0) + this.shippingCents());
 
   ngOnInit() { this.load(); }
 
@@ -143,12 +159,12 @@ export class CheckoutPage implements OnInit {
   patch(i: number, p: Partial<Line>) { this.lines.update((ls) => ls.map((l, idx) => (idx === i ? { ...l, ...p } : l))); }
 
   async confirm() {
-    if (!this.purchaseDate() || !this.anyChecked() || this.payerId() == null) return;
+    if (this.missingPrice() || !this.purchaseDate() || !this.anyChecked() || this.payerId() == null) return;
     this.busy.set(true); this.error2.set('');
     try {
       await this.ordersApi.create(Number(this.id()), {
         purchaseDate: this.purchaseDate(), paidBy: this.payerId()!, shippingCents: this.shippingCents(),
-        lines: this.lines().filter((l) => l.checked).map((l) => ({ itemId: l.item.id, quantity: l.quantity })),
+        lines: this.lines().filter((l) => l.checked).map((l) => ({ itemId: l.item.id, quantity: l.quantity, unitPriceCents: l.receipt?.trim() ? this.price(l) : undefined })),
       });
       await this.router.navigate(['/lists', this.id()], { queryParams: { tab: 'pedidos' }, replaceUrl: true });
       this.toast.show(S.checkout.saved);

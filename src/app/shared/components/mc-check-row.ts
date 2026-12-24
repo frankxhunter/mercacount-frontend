@@ -14,10 +14,10 @@ import { CentsPipe } from '../pipes/cents.pipe';
     <mc-tile [src]="imageUrl()" [name]="name()" />
     <div class="text" [class.off]="!checked()">
       <span class="mc-row-title">{{ name() }}</span>
-      <span class="mc-secondary">{{ checked() ? (unitCents() | cents) : 'No entra en este pedido' }}</span>
+      <span class="mc-secondary">{{ checked() ? (unitCents() ? (unitCents() | cents) : 'Sin precio') : 'No entra en este pedido' }}</span>
     </div>
     <mc-stepper class="compact" [(value)]="quantity" [disabled]="!checked()" />
-    <span class="sub" [class.off]="!checked()">{{ checked() ? (unitCents() * quantity() | cents) : '—' }}</span>`,
+    <span class="sub" [class.off]="!checked()">{{ checked() && unitCents() ? (unitCents() * quantity() | cents) : '—' }}</span>`,
   styles: `:host{display:flex;align-items:center;gap:10px;padding:12px;background:var(--mc-surface);border-radius:14px;box-sizing:border-box}
     .box{flex:none;width:44px;height:44px;margin:-10px;padding:10px;background:none;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
     .box::before{content:'';position:absolute}
