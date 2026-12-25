@@ -30,7 +30,7 @@ import { McTile } from '../../shared/components';
   </ion-content>`,
 })
 export class NewListPage {
-  readonly store = signal('mercadona');
+  readonly store = signal('both');
   protected readonly t = S.create;
   protected readonly common = S.common;
   private readonly api = inject(ListsApi);
