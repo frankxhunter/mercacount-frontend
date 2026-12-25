@@ -154,3 +154,29 @@ a { text-decoration: none; }
 ion-header.header-md::after { display: none; background-image: none; }
 ion-header { box-shadow: none; }
 ion-back-button { --color: var(--mc-accent); color: var(--mc-accent); font-weight: 700; text-transform: none; }
+
+ion-toast.mc-update {
+  --background: var(--mc-surface);
+  --max-width: 400px;
+  --border-radius: 18px;
+  --border-width: 1px;
+  --border-style: solid;
+  --border-color: var(--mc-divider);
+  --box-shadow: 0 8px 26px rgb(0 0 0 / 18%);
+
+  &::part(icon) { color: var(--mc-accent); font-size: 23px; }
+  &::part(message) { font-size: 16px; line-height: 1.4; font-weight: 700; }
+  &::part(button) {
+    background: var(--mc-accent);
+    color: var(--mc-on-accent);
+    border-radius: 12px;
+    min-height: 44px;
+    margin: 0 6px 6px 0;
+    padding: 0 16px;
+    font-size: 15px;
+    font-weight: 700;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  &::part(cancel) { background: transparent; color: var(--mc-text); font-weight: 600; }
+}

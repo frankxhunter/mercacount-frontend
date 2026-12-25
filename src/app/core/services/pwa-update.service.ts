@@ -34,6 +34,9 @@ export class PwaUpdateService {
   private async offerReload() {
     const toast = await this.toast.create({
       message: S.update.ready,
+      cssClass: 'mc-update',
+      layout: 'stacked',
+      icon: 'refresh-outline',
       position: 'top',
       buttons: [
         { text: S.update.later, role: 'cancel' },

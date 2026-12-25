@@ -1,6 +1,6 @@
 /** Todos los textos de la app, en un solo sitio para poder traducir más adelante (5.7). */
 export const S = {
-  update: { ready: "Hay una nueva versión de MercaCount.", reload: "Actualizar", later: "Más tarde" },
+  update: { ready: "Actualización disponible", reload: "Actualizar", later: "Más tarde" },
   help: {
     mine: { title: 'Mis artículos', text: 'Es lo que te toca pagar por tus productos y tu parte de los compartidos.' },
     kind: { title: 'Puntual o recurrente', text: 'Un producto puntual se compra una vez. Uno recurrente vuelve a la lista con la frecuencia que elijas.' },
