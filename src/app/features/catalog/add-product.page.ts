@@ -72,7 +72,7 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
             } @else if (q().trim()) {
               <h2 class="result-count" role="status">{{ t.resultCount(total()) }}</h2>
             }
-            <div class="mc-stack-12">
+            <div class="mc-stack-12" (pointercancel)="$event.pointerType === 'touch' && searchInput.blur()">
               @for (p of results(); track p.id; let i = $index) {
                 @if (p.related && (!i || !results()[i-1].related)) {
                   <h2 class="mc-sheet-title">{{ t.related }}</h2>
