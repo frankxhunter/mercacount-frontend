@@ -1,6 +1,6 @@
 export const individualStores = [
-  { value: 'mercadona', label: 'Mercadona' },
-  { value: 'lidl', label: 'Lidl' },
+  { value: 'mercadona', label: 'Mercadona', logo: 'assets/stores/mercadona.png' },
+  { value: 'lidl', label: 'Lidl', logo: 'assets/stores/lidl.svg' },
 ];
 
 export const stores = [

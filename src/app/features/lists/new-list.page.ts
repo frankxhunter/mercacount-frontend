@@ -44,6 +44,7 @@ import { McTile } from '../../shared/components';
         @for (store of stores; track store.value) {
           <label class="mc-row store-option">
             <input type="checkbox" [checked]="selected().includes(store.value)" (change)="toggleStore(store.value)" />
+            <img [src]="store.logo" width="28" height="28" alt="" />
             {{ store.label }}
           </label>
         }
