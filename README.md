@@ -5,6 +5,8 @@ Plan de desarrollo: `docs/plan-frontend.md`. Referencia de la API del backend: `
 
 ## Actualizaciones web y PWA
 
+Al pie del perfil se muestra el identificador de la revisión cargada. Compáralo con [la versión publicada](https://www.mercacount.app/version.json) desde el navegador. npm run build y npm run build:prod incluyen los primeros siete caracteres del commit. En desarrollo aparece «local».
+
 En producción, la aplicación comprueba si hay una versión nueva al abrirla, al volver a primer plano, al recuperar la conexión y cada 30 minutos mientras está visible y conectada. Cuando termina la descarga, «Actualizar» recarga la página y «Más tarde» cierra el aviso. Si lo aplazas, puedes recargar cuando termines.
 
 ## Conectar un asistente por MCP

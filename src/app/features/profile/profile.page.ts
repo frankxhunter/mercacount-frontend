@@ -12,11 +12,14 @@ import { ThemeChoice, ThemeService } from '../../core/services/theme.service';
 import { Toast } from '../../core/services/toast.service';
 import { McSegment, McSkeletons, McState } from '../../shared/components';
 
+declare const APP_VERSION: string;
+
 /** Perfil: nombre visible, código postal (con aviso del catálogo), tema y cerrar sesión. */
 @Component({
   selector: 'mc-profile-page',
   imports: [IonContent, IonIcon, RouterLink, FormsModule, McSegment, McSkeletons, McState],
   styles: `.integration { color:var(--mc-text); min-height:64px; }
+    .version { display:block; text-align:center; font-size:12px; line-height:1.5; user-select:text; }
     .integration ion-icon { font-size:21px; color:var(--mc-accent); }
     .integration small { display:block; margin-top:2px; }`,
   template: `<ion-content>
@@ -56,12 +59,14 @@ import { McSegment, McSkeletons, McState } from '../../shared/components';
         <div class="mc-spacer"></div>
         <button type="button" class="mc-btn-outline" (click)="logout()">{{ t.logout }}</button>
       }
+      <small class="version mc-muted">{{ t.version }} · {{ version }}</small>
     </div>
   </ion-content>`,
 })
 export class ProfilePage implements OnInit {
   protected readonly puzzle = extensionPuzzleOutline;
   protected readonly t = S.profile;
+  protected readonly version = typeof APP_VERSION === 'undefined' ? 'local' : APP_VERSION;
   protected readonly common = S.common;
   private readonly meSvc = inject(MeService);
   private readonly auth = inject(AuthService);

@@ -105,6 +105,7 @@ export const S = {
     emailInvalid: 'Revisa el formato del email',
   },
   profile: {
+    version: 'Versión de la aplicación',
     title: 'Perfil', displayName: 'Nombre visible', postal: 'Código postal', theme: 'Tema', themes: { system: 'Sistema', dark: 'Oscuro', light: 'Claro' },
     logout: 'Cerrar sesión', saved: 'Guardado', catalogPreparing: 'Preparando el catálogo de tu zona.', catalogReady: 'Catálogo listo.',
     postalHelp: 'Con tu código postal buscamos los productos y precios de tu zona.',

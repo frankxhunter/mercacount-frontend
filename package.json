@@ -4,12 +4,12 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve --host 0.0.0.0",
-    "build": "ng build",
+    "build": "node tools/build.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "start:api": "node tools/fake-api.mjs",
-    "build:prod": "ng build",
-    "cap:sync": "ng build && cap sync android",
+    "build:prod": "node tools/build.mjs",
+    "cap:sync": "node tools/build.mjs && cap sync android",
     "cap:open": "cap open android",
     "assets": "capacitor-assets generate --android"
   },
