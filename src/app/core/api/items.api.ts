@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subject } from 'rxjs';
 import { apiUrl } from '../config';
 import { ListItem, NewItem } from '../models';
 
@@ -9,18 +9,23 @@ import { ListItem, NewItem } from '../models';
 export class ItemsApi {
   private readonly http = inject(HttpClient);
 
+  private readonly added = new Subject<number>();
+  readonly addedToList = this.added.asObservable();
+
   list(listId: number) {
     return firstValueFrom(this.http.get<ListItem[]>(apiUrl(`/lists/${listId}/items`)));
   }
 
-  add(listId: number, _userId: number, n: NewItem) {
-    return firstValueFrom(this.http.post<ListItem>(apiUrl(`/lists/${listId}/items`), {
+  async add(listId: number, _userId: number, n: NewItem) {
+    const item = await firstValueFrom(this.http.post<ListItem>(apiUrl(`/lists/${listId}/items`), {
       productId: n.product.id,
       quantity: n.quantity,
       kind: n.kind,
       recurrence: n.recurrence,
       participantIds: n.participantIds,
     }));
+    this.added.next(listId);
+    return item;
   }
 
   update(listId: number, itemId: number,

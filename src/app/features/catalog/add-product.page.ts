@@ -1,5 +1,5 @@
 import { stores, storeLabel, lidlNotice } from '../../core/models/stores';
-import { Component, OnDestroy, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner, IonToolbar } from '@ionic/angular';
 import { CatalogApi } from '../../core/api/catalog.api';
@@ -40,9 +40,9 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
         }
         <div class="search">
           <ion-icon class="search-icon" name="search-outline" aria-hidden="true"></ion-icon>
-          <input #searchInput class="mc-input" type="search" [ngModel]="q()" (ngModelChange)="onType($event)" name="q" [placeholder]="t.search" aria-label="Buscar en el catálogo" [disabled]="!store() || needsPostal()" />
+          <input #searchInput class="mc-input" type="search" autocomplete="off" [value]="q()" (input)="onType(searchInput.value)" name="q" [placeholder]="t.search" aria-label="Buscar en el catálogo" [disabled]="!store() || needsPostal()" />
           @if (q()) {
-            <button type="button" class="search-clear" aria-label="Limpiar búsqueda" (click)="onType(''); searchInput.focus()">
+            <button type="button" class="search-clear" aria-label="Limpiar búsqueda" (click)="clearSearch(); searchInput.focus()">
               <ion-icon name="close-circle-outline" aria-hidden="true"></ion-icon>
             </button>
           }
@@ -109,6 +109,7 @@ export class AddProductPage implements OnInit, OnDestroy {
   private readonly toast = inject(Toast);
 
   id = input.required<string>();
+  private readonly searchField = viewChild.required<ElementRef<HTMLInputElement>>('searchInput');
   private readonly content = viewChild(IonContent);
   readonly showSuggestions = signal(false);
   q = signal(''); view = signal<View>('idle'); error = signal('');
@@ -158,6 +159,11 @@ export class AddProductPage implements OnInit, OnDestroy {
   ngOnDestroy() { clearTimeout(this.debounce); clearTimeout(this.retry); }
 
   digits(v: string) { return (v ?? '').replace(/\D/g, '').slice(0, 5); }
+
+  clearSearch() {
+    this.searchField().nativeElement.value = '';
+    this.onType('');
+  }
 
   onType(v: string) {
     this.q.set(v); clearTimeout(this.debounce); clearTimeout(this.retry);
@@ -215,7 +221,7 @@ export class AddProductPage implements OnInit, OnDestroy {
   async addItem(n: NewItem) {
     try {
       await this.itemsApi.add(Number(this.id()), this.meId()!, n);
-      this.onType('');
+      this.clearSearch();
       void this.content()?.scrollToTop();
       this.picked.set(null);
       this.toast.show(S.add.added(n.product.name));

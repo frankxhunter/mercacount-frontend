@@ -1,5 +1,6 @@
 import { storeLabel } from '../../core/models/stores';
 import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ActionSheetController, AlertController, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonItemOption, IonItemOptions, IonItemSliding, IonToolbar, ViewWillEnter } from '@ionic/angular';
@@ -120,6 +121,12 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
     if (o.shippingCents) splitCents(o.shippingCents, ms.length).forEach((c, i) => { const sec = map.get(ms[i].userId)!; sec.shippingCents = c; sec.subtotal += c; });
     return [...map.values()].filter((s) => s.subtotal > 0);
   });
+
+  constructor() {
+    this.itemsApi.addedToList.pipe(takeUntilDestroyed()).subscribe(id => {
+      if (id === this.listId()) this.filter.set('');
+    });
+  }
 
   ngOnInit() {
     this.load();
