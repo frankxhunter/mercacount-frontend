@@ -1,3 +1,4 @@
+import { MCP_URL } from './mcp-url';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AlertController, IonContent, IonIcon } from '@ionic/angular';
@@ -31,7 +32,7 @@ export class McpPage {
   protected readonly visible = signal(false);
   protected readonly editing = signal(false);
   protected readonly manualCopy = signal('');
-  protected readonly url = 'https://www.mercacount.app/mcp';
+  protected readonly url = MCP_URL;
 
   // Ionic conserva páginas en la pila. Ignorar también respuestas que lleguen al salir.
   private visit = 0;

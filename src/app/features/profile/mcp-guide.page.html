@@ -1,0 +1,92 @@
+<ion-content>
+  <main class="mc-page">
+    <nav><a class="mc-link" routerLink="/profile/integrations/mcp">‹ Mis conexiones</a></nav>
+    <header>
+      <p class="mc-section-label">MercaCount · Guía de conexión</p>
+      <h1 class="mc-title">Consulta tu compra desde el chat</h1>
+      <p>MCP permite que tu asistente consulte tus listas con tu permiso. Para empezar, abre esta guía en el ordenador y ten a mano tu cuenta de MercaCount.</p>
+    </header>
+    <div role="group" aria-label="Elige tu asistente">
+      @for (name of assistants; track name) {
+        <button [attr.aria-pressed]="assistant() === name" (click)="assistant.set(name); feedback.set('')">{{ name }}</button>
+      }
+    </div>
+    <ol>
+      <li>
+        @switch (assistant()) {
+          @case ('Claude') {
+            <h2>Abre los conectores de Claude</h2>
+            <p>En <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">Conectores de Claude ↗</a>, pulsa Añadir (Add), pasa el cursor por Personalizado (Custom) y elige Web.</p>
+            <figure><figcaption>Claude · Esquema del menú</figcaption><div>＋ Add <span>›</span> Custom <span>›</span> <b>Web</b></div></figure>
+          }
+          @case ('ChatGPT') {
+            <h2>Añade un servidor en ChatGPT</h2>
+            <p>Abre <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">Plugins de ChatGPT ↗</a>, pulsa el signo + y elige añadir un servidor MCP personalizado.</p>
+            <figure><figcaption>ChatGPT · Esquema del menú</figcaption><div>＋ <span>›</span> <b>Add custom MCP server</b></div></figure>
+          }
+          @case ('Codex') {
+            <h2>Elige cómo usas Codex</h2>
+            <figure><figcaption>Escritorio · Esquema del menú</figcaption><div>Settings <span>›</span> MCP servers <span>›</span> <b>Add server</b></div></figure>
+            <p>Si usas la aplicación de escritorio, abre Configuración → Servidores MCP → Añadir servidor. Elige Streamable HTTP, escribe MercaCount y pega esta URL.</p>
+            <code>{{ url }}</code><button class="mc-link" (click)="copy(url)">Copiar URL</button>
+            <small role="status">{{ feedback() === "URL copiada" ? feedback() : "" }}</small>
+            <p>Guarda, pulsa Reiniciar y después Autenticar. Continúa en el paso 3. Si usas Codex en la terminal, sigue el paso 2 con Codex CLI instalado.</p>
+          }
+        }
+      </li>
+      <li>
+        @if (assistant() === 'Codex') {
+          <h2>Solo para la terminal · Registra MercaCount</h2>
+          <p>Pega este comando y pulsa Intro.</p>
+          <code>{{ add }}</code><button class="mc-link" (click)="copy(add)">Copiar comando</button>
+          <p>Si no se abre el navegador y aún falta iniciar sesión, ejecuta también este comando.</p>
+          <code>{{ login }}</code><button class="mc-link" (click)="copy(login)">Copiar inicio de sesión</button>
+        } @else {
+          <h2>Introduce los datos de MercaCount</h2>
+          <p>Copia la dirección y pégala en el campo URL del servidor. Conserva el final /mcp.</p>
+          <figure>
+            <figcaption>{{ assistant() }} · Ejemplo de configuración</figcaption>
+            Nombre<code>MercaCount</code>
+            @if (assistant() === 'ChatGPT') { Descripción<code>Consultar mis listas de compra</code> }
+            URL del servidor MCP<code>{{ url }}</code>
+            <button class="mc-btn-primary" (click)="copy(url)">Copiar URL del servidor</button>
+          </figure>
+          @if (assistant() === 'Claude') {
+            <p>Pulsa Continuar, revisa la autenticación y vuelve a continuar. Elige iniciar sesión ahora (Sign in now) y registro automático (Register automatically) en Cliente OAuth. Pulsa Añadir y, si aparece, Conectar.</p>
+          } @else {
+            <p>En Conexión usa la URL pública. Elige OAuth para iniciar sesión. Lee el aviso y, si estás de acuerdo, marca la casilla para continuar. Pulsa Create as a plugin, revisa las herramientas e instala el complemento.</p>
+          }
+        }
+        <small role="status">{{ feedback() }}</small>
+      </li>
+      <li>
+        <h2>Elige qué podrá hacer {{ assistant() }}</h2>
+        <p>Cuando se abra MercaCount, inicia sesión y comprueba la cuenta y el nombre de la aplicación. Nunca pegues tu contraseña ni una clave personal en el chat.</p>
+        <p>Para empezar, deja marcada solo <strong>Leer listas y artículos</strong>. Si activas la edición, el asistente podrá añadir y quitar productos sin pedir otra confirmación.</p>
+        <p>Pulsa <strong>Autorizar acceso</strong> y vuelve a {{ assistant() }}.</p>
+        <details open><summary>Ejemplo de acceso de solo lectura</summary>
+          <img src="assets/mcp-consent.png" width="375" height="812" alt="MercaCount con lectura marcada y edición desmarcada. Autorizar acceso está al final." />
+        </details>
+      </li>
+      <li>
+        <h2>Comprueba la conexión</h2>
+        <p>Abre una conversación nueva.
+          @switch (assistant()) {
+            @case ('ChatGPT') { Escribe &#64; y selecciona MercaCount. }
+            @case ('Codex') { Escribe /mcp y comprueba que mercacount figura conectado. }
+            @case ('Claude') { Comprueba que MercaCount esté activo en los conectores del chat. }
+          }
+          Envía este mensaje.</p>
+        <blockquote>¿Cómo se llaman mis listas de MercaCount? Solo quiero consultarlas.</blockquote>
+        <p>Deberías ver los nombres de tus listas o un aviso de que todavía no tienes ninguna.</p>
+      </li>
+    </ol>
+    <details><summary>No encuentro la opción de conexión</summary>
+      <p>Comprueba que usas la cuenta correcta. Tu plan o el administrador de tu espacio pueden limitar los conectores personalizados. En Claude Free solo puedes añadir uno.</p>
+      <a [href]="docs[assistant()]" target="_blank" rel="noopener">Guía oficial de {{ assistant() }} ↗</a>
+    </details>
+    <details><summary>¿Cómo cambio o retiro los permisos?</summary>
+      <p>En <a routerLink="/profile/integrations/mcp">Perfil → Integraciones → Servidor MCP</a>, busca Aplicaciones conectadas y pulsa Retirar acceso junto al asistente. Para cambiar permisos, vuelve a conectarlo.</p>
+    </details>
+  </main>
+</ion-content>

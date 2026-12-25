@@ -3,6 +3,7 @@ import { authGuard, publicOnlyGuard } from './core/guards/auth.guards';
 
 export const routes: Routes = [
   // Públicas
+  { path: 'help/mcp', title: 'Conectar un asistente · MercaCount', loadComponent: () => import('./features/profile/mcp-guide.page').then(m => m.McpGuidePage) },
   { path: 'login', canActivate: [publicOnlyGuard], loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage) },
   { path: 'register', canActivate: [publicOnlyGuard], loadComponent: () => import('./features/auth/register.page').then((m) => m.RegisterPage) },
   { path: 'check-email', loadComponent: () => import('./features/auth/check-email.page').then((m) => m.CheckEmailPage) },
