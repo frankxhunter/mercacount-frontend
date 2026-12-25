@@ -19,12 +19,15 @@ export class AuthService {
   private refreshing: Promise<string> | null = null;
   private expiring = false;
 
+  firstLaunch = false;
   readonly email = signal<string | null>(null);
   readonly loggedIn = computed(() => this.email() !== null);
 
   /** Carga la sesión guardada (se llama al arrancar, antes de enrutar). */
   async init() {
-    const [t, r, e] = await Promise.all([this.store.get('token'), this.store.get('refreshToken'), this.store.get('email')]);
+    const [t, r, e, opened] = await Promise.all([this.store.get('token'), this.store.get('refreshToken'), this.store.get('email'), this.store.get('opened')]);
+    this.firstLaunch = !opened && !e;
+    if (!opened) await this.store.set('opened', '1');
     if (t && r && e) { this.token = t; this.refreshToken = r; this.email.set(e); }
   }
 
