@@ -1,3 +1,4 @@
+import { PwaUpdateService } from './core/services/pwa-update.service';
 import { Component, inject } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular';
 import { addIcons } from 'ionicons';
@@ -34,6 +35,8 @@ addIcons({
     .main{position:relative;flex:1;min-width:0;height:100%}`,
 })
 export class App {
+  constructor() { inject(PwaUpdateService); }
+
   protected readonly layout = inject(LayoutService);
   protected readonly panelWidth = PANEL_WIDTH;
 }

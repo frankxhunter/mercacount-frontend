@@ -3,6 +3,10 @@
 Angular 22 + Ionic 9 + Capacitor 9 (standalone components y signals). Web, PWA y Android con una sola base de código.
 Plan de desarrollo: `docs/plan-frontend.md`. Referencia de la API del backend: `API.md` del repositorio del backend (ver `docs/backend/LEEME.md`).
 
+## Actualizaciones web y PWA
+
+En producción, la aplicación comprueba si hay una versión nueva al abrirla, al volver a primer plano, al recuperar la conexión y cada 30 minutos mientras está visible y conectada. Cuando termina la descarga, «Actualizar» recarga la página y «Más tarde» cierra el aviso. Si lo aplazas, puedes recargar cuando termines.
+
 ## Conectar un asistente por MCP
 
 Añade `https://www.mercacount.app/mcp` en un asistente compatible con Streamable HTTP. Si OAuth está disponible, elige esa opción e inicia sesión en MercaCount. Revisa la aplicación, la cuenta y los permisos. Puedes empezar solo con listas. Leer artículos puede reactivar recurrentes vencidos.
