@@ -87,6 +87,13 @@ export const S = {
     onlyYou: 'Solo tú, por ahora', goToList: 'Ir a la lista',
   },
   balances: {
+    markAllPaid: 'Marcar todo como pagado',
+    confirmAll: (total: string) => `¿Has recibido los ${total} pendientes?`,
+    allSaved: 'Todos los pagos registrados',
+    markPaid: 'Marcar como pagado',
+    confirmPayment: (name: string, amount: string) => `¿Has recibido ${amount} de ${name}?`,
+    paymentSaved: 'Pago registrado',
+    paymentFailed: 'No se pudo confirmar el pago. Revisa los saldos antes de volver a intentarlo.',
     owed: (a: string) => `Te deben ${a}`, owe: (a: string) => `Debes ${a}`, even: 'Estás en paz', label: 'Saldos',
     empty: 'Aún no hay pedidos, así que nadie debe nada. Disfrútalo.',
   },

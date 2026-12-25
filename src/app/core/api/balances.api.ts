@@ -9,6 +9,14 @@ import { Balance } from '../models';
 export class BalancesApi {
   private readonly http = inject(HttpClient);
 
+  receiveAll(listId: number, debts: Balance[]) {
+    return firstValueFrom(this.http.post<Balance[]>(apiUrl(`/lists/${listId}/balances/payments/all`), debts));
+  }
+
+  receive(listId: number, payerId: number, amountCents: number) {
+    return firstValueFrom(this.http.post<Balance[]>(apiUrl(`/lists/${listId}/balances/payments`), { payerId, amountCents }));
+  }
+
   get(listId: number) {
     return firstValueFrom(this.http.get<Balance[]>(apiUrl(`/lists/${listId}/balances`)));
   }

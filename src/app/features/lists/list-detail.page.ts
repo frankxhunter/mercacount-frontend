@@ -89,10 +89,55 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
   });
 
   // Saldos
+  savingPayment = signal(false);
+
+  pendingDebts = computed(() => {
+    const debts = this.balances().filter(b => b.balanceCents < 0);
+    // Con varios acreedores el saldo neto no indica quién pagó a cada uno.
+    return debts.length > 1 && debts.every(b => this.memberMap().has(b.userId))
+      && debts.reduce((sum, b) => sum - b.balanceCents, 0) === this.myBalance() ? debts : [];
+  });
+
+  confirmAll() {
+    const debts = this.pendingDebts();
+    if (!debts.length) return;
+    const detail = debts.map(b => `${this.memberMap().get(b.userId)?.name} · ${formatCents(-b.balanceCents)}`).join(', ');
+    return this.savePayment(S.balances.confirmAll(formatCents(this.myBalance())), S.balances.markAllPaid,
+      () => this.balancesApi.receiveAll(this.listId(), debts), S.balances.allSaved, detail);
+  }
+
+  confirmPayment(payerId: number, name: string, amount: number) {
+    return this.savePayment(S.balances.confirmPayment(name, formatCents(amount)), S.balances.markPaid,
+      () => this.balancesApi.receive(this.listId(), payerId, amount), S.balances.paymentSaved);
+  }
+
+  private async savePayment(header: string, label: string, save: () => Promise<Balance[]>, success: string, message?: string) {
+    if (this.savingPayment()) return;
+    const alert = await this.alerts.create({
+      header, message,
+      buttons: [
+        { text: S.common.cancel, role: 'cancel' },
+        { text: label, role: 'confirm' },
+      ],
+    });
+    await alert.present();
+    if ((await alert.onDidDismiss()).role !== 'confirm' || this.savingPayment()) return;
+    this.savingPayment.set(true);
+    try {
+      this.balances.set(await save());
+      this.toast.show(success);
+    } catch {
+      await this.loadTab(true);
+      this.toast.show(S.balances.paymentFailed);
+    } finally {
+      this.savingPayment.set(false);
+    }
+  }
+
   myBalance = computed(() => this.balances().find((b) => b.userId === this.meId())?.balanceCents ?? 0);
   balanceRows = computed(() => {
     const me = this.meId();
-    const rows = this.balances().map((b) => ({ ...b, member: this.memberMap().get(b.userId), isMe: b.userId === me }));
+    const rows = this.balances().map((b) => ({ ...b, payment: Math.min(this.myBalance(), -b.balanceCents), member: this.memberMap().get(b.userId), isMe: b.userId === me }));
     return rows.sort((a, b) => (a.isMe ? -1 : b.isMe ? 1 : b.balanceCents - a.balanceCents));
   });
   summaryText = computed(() => {

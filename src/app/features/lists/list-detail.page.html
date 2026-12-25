@@ -97,6 +97,11 @@
                 <span class="mc-row-title">{{ summaryText() }}</span>
                 @if (summarySub()) { <span class="mc-secondary">{{ summarySub() }}</span> }
               </mc-card-row>
+              @if (pendingDebts().length) {
+                <button class="mc-btn-outline" [disabled]="savingPayment()" (click)="confirmAll()">
+                  {{ s.balances.markAllPaid }}
+                </button>
+              }
             </div>
 
             <div class="mc-stack-12">
@@ -104,6 +109,12 @@
                 <mc-card-row>
                   <mc-avatar slot="start" [initial]="b.member?.initial ?? '?'" [color]="b.member?.color ?? '#B7ECC5'" [label]="b.member?.name ?? ''" />
                   <span class="mc-row-title">{{ b.member?.name }} @if (b.isMe) { <span class="mc-secondary">{{ s.common.you }}</span> }</span>
+                  @if (b.payment > 0 && b.member) {
+                    <button class="mc-link mark-paid" [disabled]="savingPayment()"
+                            (click)="confirmPayment(b.userId, b.member.name, b.payment)">
+                      {{ s.balances.markPaid }} @if (b.payment < -b.balanceCents) { ({{ absFmt(b.payment) }}) }
+                    </button>
+                  }
                   <span slot="end" [class.pos]="b.balanceCents > 0" [class.neg]="b.balanceCents < 0" [class.mc-row-title]="b.balanceCents === 0">{{ absFmt(b.balanceCents) }}</span>
                 </mc-card-row>
               }
