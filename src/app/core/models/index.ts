@@ -11,7 +11,7 @@ export interface Product {
   id: number; externalId: string; store: string; name: string; packaging: string | null; category: string | null;
   unitPriceCents: number; referencePriceCents: number | null; referenceFormat: string | null; imageUrl: string | null;
 }
-export interface SearchResult extends Product { favorite: boolean; }
+export interface SearchResult extends Product { related?: boolean; favorite: boolean; }
 export interface ProductPage { lidlStore?: string | null; items: SearchResult[]; page: number; size: number; total: number; }
 
 // Contratos propuestos (5.9): aún no existen en el backend.

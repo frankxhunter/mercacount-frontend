@@ -58,9 +58,19 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
           @case ('empty') { <mc-state icon="search-outline" [message]="t.noResults(q())" /> }
           @case ('error') { <mc-state icon="alert-circle-outline" [message]="error()" [actionLabel]="common.retry" (action)="search(true)" /> }
           @case ('results') {
+            @if (completions().length) {
+              <div class="completions" role="group" [attr.aria-label]="t.completions">
+                @for (name of completions(); track name) {
+                  <button type="button" (click)="onType(name); searchInput.focus()">{{ name }}</button>
+                }
+              </div>
+            }
             @if (showSuggestions()) { <h2 class="mc-sheet-title">{{ t.suggestions }}</h2> }
             <div class="mc-stack-12">
-              @for (p of results(); track p.id) {
+              @for (p of results(); track p.id; let i = $index) {
+                @if (p.related && (!i || !results()[i-1].related)) {
+                  <h2 class="mc-sheet-title">{{ t.related }}</h2>
+                }
                 <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="pick(p)" (keydown.enter)="pick(p)">
                   <mc-tile slot="start" [store]="p.store" [src]="p.imageUrl" [name]="p.name" />
                   <span class="mc-row-title">{{ p.name }}</span>
@@ -93,6 +103,9 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
   styles: `.search{position:relative;display:flex;align-items:center}
     mc-card-row{position:relative}
     .favorite{position:absolute;top:8px;inset-inline-end:12px;color:var(--mc-accent);font-size:12px}
+    .completions{display:flex;gap:8px;overflow-x:auto;min-width:0;padding:3px}
+    .completions button{flex:none;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+      padding:10px 14px;border:1px solid currentColor;border-radius:22px;background:transparent;color:inherit;font:inherit;font-size:14px}
     .search .mc-input{padding-inline:42px 44px}
     .search .mc-input::-webkit-search-cancel-button{display:none}
     .search-icon{position:absolute;inset-inline-start:14px;color:var(--mc-text-muted);font-size:18px;pointer-events:none}
@@ -114,6 +127,13 @@ export class AddProductPage implements OnInit, OnDestroy {
   readonly showSuggestions = signal(false);
   q = signal(''); view = signal<View>('idle'); error = signal('');
   results = signal<SearchResult[]>([]); total = signal(0); page = 0;
+  readonly completions = computed(() => {
+    const query = this.q().trim().toLowerCase();
+    if (query.length < 2 || this.view() !== 'results') return [];
+    const names = this.results().filter(p => !p.related).map(p => p.name);
+    if (names.some(name => name.toLowerCase() === query)) return [];
+    return [...new Set(names)].slice(0, 3);
+  });
   members = signal<MemberView[]>([]);
   picked = signal<Product | null>(null);
   needsPostal = signal(false); postalSheet = signal(false); postal = signal(''); postalError = signal(''); savingPostal = signal(false);
@@ -169,6 +189,7 @@ export class AddProductPage implements OnInit, OnDestroy {
     this.q.set(v); clearTimeout(this.debounce); clearTimeout(this.retry);
     ++this.seq;
     if (!v.trim()) return void this.search(true);
+    this.view.set('loading');
     this.debounce = setTimeout(() => this.search(true), 300); // retardo de 300 ms al escribir
   }
 

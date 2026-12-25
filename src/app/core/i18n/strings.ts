@@ -53,6 +53,7 @@ export const S = {
   },
   add: {
     suggestions: 'Tus más comprados',
+    related: 'Productos relacionados', completions: 'completar búsqueda',
     title: 'Añadir producto', search: 'Buscar en el catálogo…', quantity: 'Cantidad', once: 'Puntual', recurring: 'Recurrente',
     repeatsEvery: 'Se repite cada', forWhom: '¿Para quién?', onlyMe: 'Solo para mí', everyone: 'Para todos',
     add: 'Añadir a la lista', save: 'Guardar cambios',
