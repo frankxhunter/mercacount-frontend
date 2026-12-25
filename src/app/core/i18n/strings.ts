@@ -2,6 +2,17 @@
 export const S = {
   update: { ready: "Actualización disponible", reload: "Actualizar", later: "Más tarde" },
   help: {
+    search: {
+      title: 'Cómo buscar productos',
+      text: 'Toca un ejemplo para probarlo en las tiendas seleccionadas.',
+      examples: [
+        { label: 'Escribe solo el principio', query: 'lec' },
+        { label: 'Indica el tamaño', query: 'arroz 1 kg' },
+        { label: 'Pon un precio mínimo', query: 'leche de más de 3 €' },
+        { label: 'Elige un intervalo de precios', query: 'café entre 2 y 5 €' },
+        { label: 'Busca por lo que quieres hacer', query: 'para hacer pizza' },
+      ],
+    },
     mine: { title: 'Mis artículos', text: 'Es lo que te toca pagar por tus productos y tu parte de los compartidos.' },
     kind: { title: 'Puntual o recurrente', text: 'Un producto puntual se compra una vez. Uno recurrente vuelve a la lista con la frecuencia que elijas.' },
     audience: { title: '¿Para quién?', text: 'El precio del producto se reparte a partes iguales entre las personas que selecciones.' },

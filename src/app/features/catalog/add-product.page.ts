@@ -13,7 +13,7 @@ import { MemberView, toMemberViews } from '../../core/models/members';
 import { MeService } from '../../core/services/me.service';
 import { Toast } from '../../core/services/toast.service';
 import { CentsPipe } from '../../shared/pipes/cents.pipe';
-import { McSegment, McCardRow, McSheet, McSkeletons, McState, McTile } from '../../shared/components';
+import { McHelp, McSegment, McCardRow, McSheet, McSkeletons, McState, McTile } from '../../shared/components';
 import { ItemSheet } from '../items/item-sheet';
 
 type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
@@ -22,13 +22,13 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
 @Component({
   selector: 'mc-add-product-page',
   imports: [FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner,
-    McSegment, McCardRow, McTile, McSkeletons, McState, McSheet, ItemSheet, CentsPipe],
+    McHelp, McSegment, McCardRow, McTile, McSkeletons, McState, McSheet, ItemSheet, CentsPipe],
   template: `<ion-header><ion-toolbar style="--background:var(--mc-bg);padding-top:env(safe-area-inset-top)">
       <ion-buttons slot="start"><ion-back-button [defaultHref]="'/lists/' + id()" text="Lista" icon="chevron-back" style="--color:var(--mc-accent);font-weight:700;text-transform:none"></ion-back-button></ion-buttons>
     </ion-toolbar></ion-header>
     <ion-content>
       <div class="mc-page" style="padding-top:8px">
-        <h1 class="mc-title-24">{{ t.title }}</h1>
+        <h1 class="mc-title-24">{{ t.title }}<mc-help topic="search" (tryExample)="onType($event)" /></h1>
         @if (selection() === 'both') {
           <mc-segment [options]="stores" [value]="store()" (valueChange)="filterStore($event)" ariaLabel="Filtrar por tienda" />
         }
