@@ -1,4 +1,4 @@
-import { storeLabel, lidlNotice, stores } from '../../core/models/stores';
+import { storeLabel } from '../../core/models/stores';
 import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -18,6 +18,7 @@ import { Toast } from '../../core/services/toast.service';
 import { ListEventType, RealtimeService } from '../../core/realtime/realtime.service';
 import { CentsPipe } from '../../shared/pipes/cents.pipe';
 import { McHelp, McAvatar, McAvatarRow, McCardRow, McFab, McSegment, McSheet, McSkeletons, McState, McTile } from '../../shared/components';
+import { StoreSelector } from './store-selector';
 import { ItemSheet } from '../items/item-sheet';
 
 type Tab = 'lista' | 'recurrentes' | 'pedidos' | 'saldos';
@@ -29,7 +30,7 @@ interface PersonSection { member: MemberView; lines: { name: string; quantity: n
 @Component({
   selector: 'mc-list-detail-page',
   imports: [McHelp, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, IonItem, IonItemSliding, IonItemOptions, IonItemOption,
-    McTile, McAvatar, McAvatarRow, McSegment, McCardRow, McFab, McSheet, McSkeletons, McState, ItemSheet, CentsPipe],
+    McTile, McAvatar, McAvatarRow, McSegment, McCardRow, McFab, McSheet, McSkeletons, McState, ItemSheet, StoreSelector, CentsPipe],
   templateUrl: './list-detail.page.html',
   styleUrl: './list-detail.page.scss',
 })
@@ -198,18 +199,34 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
   // ----- menú ⋯ -----
   readonly storeLabel = storeLabel;
 
-  async changeStore() {
-    const alert = await this.alerts.create({
-      header: 'Tiendas de la lista',
-      message: lidlNotice,
-      inputs: stores.map(o => ({ ...o, type: 'radio' as const, checked: o.value === this.list()?.defaultStore })),
-      buttons: [{ text: S.common.cancel, role: 'cancel' }, { text: S.common.save, handler: async (value: string) => {
-        if (value === this.list()?.defaultStore) return;
-        try { this.list.set(await this.lists.changeStore(this.listId(), value)); }
-        catch (e) { this.toast.show(e instanceof ApiError ? e.userMessage : S.common.generic); }
-      } }],
-    });
-    await alert.present();
+  readonly storeEditorOpen = signal(false);
+  readonly draftStore = signal('');
+  readonly savingStore = signal(false);
+  readonly storeError = signal('');
+
+  changeStore() {
+    const list = this.list();
+    if (!list || this.savingStore()) return;
+    this.draftStore.set(list.defaultStore);
+    this.storeError.set('');
+    this.storeEditorOpen.set(true);
+  }
+
+  async saveStore() {
+    const value = this.draftStore();
+    if (!value || this.savingStore()) return;
+    this.savingStore.set(true);
+    this.storeError.set('');
+    try {
+      if (value !== this.list()?.defaultStore) {
+        this.list.set(await this.lists.changeStore(this.listId(), value));
+      }
+      this.storeEditorOpen.set(false);
+    } catch (e) {
+      this.storeError.set(e instanceof ApiError ? e.userMessage : S.common.generic);
+    } finally {
+      this.savingStore.set(false);
+    }
   }
 
   async menu() {

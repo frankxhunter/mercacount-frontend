@@ -139,3 +139,10 @@
     }
   }
 </mc-sheet>
+
+<mc-sheet [open]="storeEditorOpen()" (closed)="storeEditorOpen.set(false)">
+  <mc-store-selector [(value)]="draftStore" [attr.inert]="savingStore() ? '' : null" />
+  @if (storeError()) { <div class="mc-error-text" role="alert">{{ storeError() }}</div> }
+  <button type="button" class="mc-btn-primary" [disabled]="!draftStore() || savingStore()" (click)="saveStore()">{{ s.common.save }}</button>
+  <button type="button" class="mc-link" style="min-height:44px" [disabled]="savingStore()" (click)="storeEditorOpen.set(false)">{{ s.common.cancel }}</button>
+</mc-sheet>
