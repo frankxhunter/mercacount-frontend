@@ -59,7 +59,7 @@ declare const APP_VERSION: string;
         <div class="mc-spacer"></div>
         <button type="button" class="mc-btn-outline" (click)="logout()">{{ t.logout }}</button>
       }
-      <small class="version mc-muted">{{ t.version }} · {{ version }}</small>
+      <small class="version mc-muted">{{ t.version }} {{ version }}</small>
     </div>
   </ion-content>`,
 })

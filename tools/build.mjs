@@ -1,10 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
-const git = (...args) => spawnSync('git', args, { encoding: 'utf8' }).stdout?.trim();
-const revision = process.env.VERCEL_GIT_COMMIT_SHA || git('rev-parse', 'HEAD');
-const dirty = !process.env.VERCEL_GIT_COMMIT_SHA && git('status', '--porcelain', '--untracked-files=no');
-const version = /^[a-f0-9]{40}$/i.test(revision) && !dirty ? revision.slice(0, 7) : 'local';
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Se requiere una versión numérica X.Y.Z');
 
 const build = spawnSync(process.execPath, [
   'node_modules/@angular/cli/bin/ng.js', 'build',
