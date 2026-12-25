@@ -9,4 +9,4 @@ const build = spawnSync(process.execPath, [
   '--define', 'APP_VERSION=' + JSON.stringify(version), ...process.argv.slice(2),
 ], { stdio: 'inherit' });
 if (build.status !== 0) process.exit(build.status ?? 1);
-writeFileSync('dist/mercacount/browser/version.json', JSON.stringify({ version }) + '\n');
+writeFileSync('dist/mercacount/browser/version', JSON.stringify({ version }) + '\n');
