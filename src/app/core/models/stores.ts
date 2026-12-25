@@ -1,6 +1,10 @@
-export const stores = [
+export const individualStores = [
   { value: 'mercadona', label: 'Mercadona' },
   { value: 'lidl', label: 'Lidl' },
+];
+
+export const stores = [
+  ...individualStores,
   { value: 'both', label: 'Ambas' },
 ];
 
