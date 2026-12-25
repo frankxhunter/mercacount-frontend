@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 
-export type ListEventType = 'items' | 'orders';
+export type ListEventType = 'items' | 'orders' | 'members';
 type Handler = (type: ListEventType) => void;
 
 /**
@@ -168,7 +168,7 @@ export class RealtimeService {
       let type: ListEventType = 'items';
       try {
         const parsed = JSON.parse(body) as { type?: ListEventType };
-        if (parsed.type === 'items' || parsed.type === 'orders') type = parsed.type;
+        if (parsed.type === 'items' || parsed.type === 'orders' || parsed.type === 'members') type = parsed.type;
       } catch { /* cuerpo no JSON: se trata como cambio de artículos */ }
       for (const handler of this.handlers.get(Number(match[1])) ?? []) handler(type);
     } else if (command === 'ERROR') {

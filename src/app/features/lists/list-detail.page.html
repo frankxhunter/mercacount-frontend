@@ -107,8 +107,8 @@
             <div class="mc-stack-12">
               @for (b of balanceRows(); track b.userId) {
                 <mc-card-row>
-                  <mc-avatar slot="start" [initial]="b.member?.initial ?? '?'" [color]="b.member?.color ?? '#B7ECC5'" [label]="b.member?.name ?? ''" />
-                  <span class="mc-row-title">{{ b.member?.name }} @if (b.isMe) { <span class="mc-secondary">{{ s.common.you }}</span> }</span>
+                  <mc-avatar slot="start" [initial]="b.member?.initial ?? '?'" [color]="b.member?.color ?? '#B7ECC5'" [label]="nameOf(b.userId)" />
+                  <span class="mc-row-title">{{ nameOf(b.userId) }} @if (b.isMe) { <span class="mc-secondary">{{ s.common.you }}</span> }</span>
                   @if (b.payment > 0 && b.member) {
                     <button class="mc-link mark-paid" [disabled]="savingPayment()"
                             (click)="confirmPayment(b.userId, b.member.name, b.payment)">

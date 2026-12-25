@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { IonContent, IonIcon } from '@ionic/angular';
+import { AlertController, IonContent, IonIcon } from '@ionic/angular';
 import { extensionPuzzleOutline } from 'ionicons/icons';
 import { AuthService } from '../../core/auth/auth.service';
 import { CatalogApi } from '../../core/api/catalog.api';
@@ -21,7 +21,8 @@ declare const APP_VERSION: string;
   styles: `.integration { color:var(--mc-text); min-height:64px; }
     .version { display:block; text-align:center; font-size:12px; line-height:1.5; user-select:text; }
     .integration ion-icon { font-size:21px; color:var(--mc-accent); }
-    .integration small { display:block; margin-top:2px; }`,
+    .integration small { display:block; margin-top:2px; }
+    .delete-account { color:var(--mc-negative); border-color:currentColor; }`,
   template: `<ion-content>
     <div class="mc-page" style="max-width:480px">
       <h1 class="mc-title">{{ t.title }}</h1>
@@ -57,7 +58,11 @@ declare const APP_VERSION: string;
           </a>
         </section>
         <div class="mc-spacer"></div>
-        <button type="button" class="mc-btn-outline" (click)="logout()">{{ t.logout }}</button>
+        <button type="button" class="mc-btn-outline" [disabled]="deletingAccount()" (click)="logout()">{{ t.logout }}</button>
+        <button type="button" class="mc-btn-outline delete-account" [disabled]="deletingAccount()"
+                (click)="deleteAccount()">{{ t.deleteAccount }}</button>
+        @if (deletingAccount()) { <span class="mc-secondary" role="status">{{ t.deletingAccount }}</span> }
+        @if (deleteAccountError()) { <span class="mc-error-text" role="alert">{{ deleteAccountError() }}</span> }
       }
       <small class="version mc-muted">{{ t.version }} {{ version }}</small>
     </div>
@@ -72,12 +77,15 @@ export class ProfilePage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly catalog = inject(CatalogApi);
   private readonly toast = inject(Toast);
+  private readonly alerts = inject(AlertController);
   protected readonly theme = inject(ThemeService);
 
   themes = (['system', 'dark', 'light'] as ThemeChoice[]).map((value) => ({ value, label: S.profile.themes[value] }));
   me = this.meSvc.me;
   name = signal(''); postal = signal('');
   loading = signal(true); error = signal(''); postalError = signal(''); catalogPreparing = signal(false);
+  protected readonly deletingAccount = signal(false);
+  protected readonly deleteAccountError = signal('');
 
   ngOnInit() { this.load(); }
   digits(v: string) { return (v ?? '').replace(/\D/g, '').slice(0, 5); }
@@ -117,4 +125,31 @@ export class ProfilePage implements OnInit {
   setTheme(v: string) { this.theme.set(v as ThemeChoice); }
 
   async logout() { await this.auth.logout(); this.meSvc.clear(); }
+
+  protected async deleteAccount() {
+    const alert = await this.alerts.create({
+      header: this.t.confirmDeleteAccount,
+      message: this.t.deleteAccountWarning,
+      buttons: [
+        { text: this.common.cancel, role: 'cancel' },
+        { text: this.t.deleteAccount, role: 'destructive' },
+      ],
+    });
+    await alert.present();
+    if ((await alert.onDidDismiss()).role !== 'destructive' || this.deletingAccount()) return;
+
+    this.deletingAccount.set(true);
+    this.deleteAccountError.set('');
+    try {
+      await this.meSvc.deleteAccount();
+    } catch (e) {
+      this.deleteAccountError.set(e instanceof ApiError && e.kind === 'network'
+        ? e.userMessage : this.t.deleteAccountFailed);
+      this.deletingAccount.set(false);
+      return;
+    }
+
+    await this.auth.expire();
+    void this.toast.show(this.t.accountDeleted);
+  }
 }

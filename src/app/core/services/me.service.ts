@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../config';
 import { Me } from '../models';
 
-/** Perfil del usuario actual (GET/PATCH /api/me) como signal compartida. */
+/** Perfil del usuario actual como signal compartida. */
 @Injectable({ providedIn: 'root' })
 export class MeService {
   private readonly http = inject(HttpClient);
@@ -22,6 +22,11 @@ export class MeService {
     const me = await firstValueFrom(this.http.patch<Me>(apiUrl('/me'), body));
     this.me.set(me);
     return me;
+  }
+
+  async deleteAccount() {
+    await firstValueFrom(this.http.delete<void>(apiUrl('/me')));
+    this.clear();
   }
 
   clear() { this.me.set(null); }

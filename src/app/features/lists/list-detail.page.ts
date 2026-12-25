@@ -25,7 +25,12 @@ import { ItemSheet } from '../items/item-sheet';
 type Tab = 'lista' | 'recurrentes' | 'pedidos' | 'saldos';
 const TABS: Tab[] = ['lista', 'recurrentes', 'pedidos', 'saldos'];
 
-interface PersonSection { member: MemberView; lines: { name: string; quantity: number; cents: number }[]; shippingCents: number; subtotal: number; }
+interface PersonSection {
+  member: Pick<MemberView, 'userId' | 'name' | 'initial' | 'color'>;
+  lines: { name: string; quantity: number; cents: number }[];
+  shippingCents: number;
+  subtotal: number;
+}
 
 /** Detalle de lista (artboard Lista y Saldos), ruta /lists/:id con ?tab=lista|recurrentes|pedidos|saldos. */
 @Component({
@@ -154,8 +159,12 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
   // Detalle de pedido «Por persona»
   sections = computed<PersonSection[]>(() => {
     const o = this.openOrder(); if (!o) return [];
-    const ms = this.members();
-    const map = new Map<number, PersonSection>(ms.map((m) => [m.userId, { member: m, lines: [], shippingCents: 0, subtotal: 0 }]));
+    const shippingIds = o.shippingParticipantIds ?? this.members().map(m => m.userId);
+    const ids = new Set([...this.memberMap().keys(), ...o.lines.flatMap(l => l.participantIds), o.paidBy, ...shippingIds]);
+    const map = new Map(Array.from(ids, userId => {
+      const member = this.memberMap().get(userId) ?? { userId, name: this.nameOf(userId), initial: '?', color: '#B7ECC5' };
+      return [userId, { member, lines: [], shippingCents: 0, subtotal: 0 } as PersonSection] as const;
+    }));
     for (const l of o.lines) {
       const ids = l.participantIds.length ? l.participantIds : [o.paidBy];
       splitCents(l.quantity * l.unitPriceCents, ids.length).forEach((c, i) => {
@@ -163,7 +172,11 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
         sec.lines.push({ name: l.name + ' · ' + storeLabel(l.store), quantity: l.quantity, cents: c }); sec.subtotal += c;
       });
     }
-    if (o.shippingCents) splitCents(o.shippingCents, ms.length).forEach((c, i) => { const sec = map.get(ms[i].userId)!; sec.shippingCents = c; sec.subtotal += c; });
+    if (o.shippingCents) splitCents(o.shippingCents, shippingIds.length).forEach((c, i) => {
+      const section = map.get(shippingIds[i])!;
+      section.shippingCents = c;
+      section.subtotal += c;
+    });
     return [...map.values()].filter((s) => s.subtotal > 0);
   });
 
@@ -182,7 +195,10 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
 
   private onRealtime(type: ListEventType) {
     if (this.loading()) return;
-    if (type === 'items') void this.refreshItems();
+    if (type === 'members') {
+      this.openOrder.set(null);
+      void this.load();
+    } else if (type === 'items') void this.refreshItems();
     else void this.loadTab(true);
   }
 
@@ -213,7 +229,7 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
   go(tab: string) { this.router.navigate([], { queryParams: { tab }, replaceUrl: true }).then(() => this.loadTab()); }
 
   // ----- helpers de vista -----
-  nameOf(userId: number) { return this.memberMap().get(userId)?.name ?? '—'; }
+  nameOf(userId: number) { return this.memberMap().get(userId)?.name ?? S.members.former; }
   freq(i: ListItem) { return i.recurrence ? S.add.everyLabel(i.recurrence.every, i.recurrence.unit) : S.detail.once; }
   date(iso: string) { return shortDate(iso); }
   nextText(i: ListItem) { return i.state === 'active' ? 'En la lista ahora' : S.recurring.next(shortDate(i.nextAppearance!)); }

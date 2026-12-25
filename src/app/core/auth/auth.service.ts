@@ -79,11 +79,15 @@ export class AuthService {
     const current = this.refreshToken;
     if (!current) return Promise.reject(this.expire());
     this.refreshing = firstValueFrom(this.http.post<AuthResponse>(apiUrl('/auth/refresh'), { refreshToken: current }))
-      .then(async (res) => { await this.save(res); return res.token; })
+      .then(async (res) => {
+        if (this.refreshToken !== current) throw new Error('Session changed');
+        await this.save(res);
+        return res.token;
+      })
       .catch(async (err) => {
         // Cualquier rechazo de autenticación (401/403) invalida la sesión: no se puede recuperar.
         // Un fallo de red (status 0) se propaga sin borrar la sesión, para poder reintentar luego.
-        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) await this.expire();
+        if (this.refreshToken === current && err instanceof ApiError && (err.status === 401 || err.status === 403)) await this.expire();
         throw err;
       })
       .finally(() => { this.refreshing = null; });
