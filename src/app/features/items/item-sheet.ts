@@ -19,7 +19,7 @@ import { McHelp, McAvatar, McSegment, McSheet, McStepper } from '../../shared/co
       @if (kind() === 'recurring') {
         <div class="mc-row">
           <span style="flex:1">{{ t.repeatsEvery }}</span>
-          <input class="mc-input num" type="number" inputmode="numeric" min="1" max="99" [ngModel]="every()" (ngModelChange)="setEvery($event)" name="every" aria-label="Cada cuánto" />
+          <input class="mc-input num" type="number" inputmode="numeric" min="1" max="99" [ngModel]="every()" (focus)="clearEvery()" (ngModelChange)="every.set($event)" (blur)="restoreEvery()" name="every" aria-label="Cada cuánto" />
           <select class="mc-input unit" [ngModel]="unit()" (ngModelChange)="unit.set($event)" name="unit" aria-label="Unidad">
             @for (u of units; track u) { <option [value]="u">{{ unitLabel(u) }}</option> }
           </select>
@@ -75,7 +75,8 @@ export class ItemSheet {
 
   quantity = signal(1);
   kind = signal<string>('once');
-  every = signal(1);
+  every = signal<number | null>(1);
+  private previousEvery = 1;
   unit = signal<RecurrenceUnit>('week');
   participants = signal<number[]>([]);
   protected readonly memberIds = computed(() => this.members().map(m => m.userId));
@@ -106,12 +107,21 @@ export class ItemSheet {
   }
 
   unitLabel(u: string) { return S.add.units[u]; }
-  setEvery(v: number | string) { const n = Math.round(Number(v)); this.every.set(Math.min(99, Math.max(1, Number.isFinite(n) ? n : 1))); }
+  clearEvery() {
+    this.previousEvery = this.every() ?? 1;
+    this.every.set(null);
+  }
+
+  restoreEvery() {
+    this.every.set(Math.min(99, Math.max(1, Math.round(this.every() ?? this.previousEvery))));
+  }
+
   toggle(id: number) { this.participants.update((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])); }
 
   submit() {
     const product = this.product(); if (!product) return;
-    const recurrence: Recurrence | null = this.kind() === 'recurring' ? { every: this.every(), unit: this.unit() } : null;
+    this.restoreEvery();
+    const recurrence: Recurrence | null = this.kind() === 'recurring' ? { every: this.every()!, unit: this.unit() } : null;
     this.submitted.emit({ product, quantity: this.quantity(), kind: this.kind() as 'once' | 'recurring', recurrence, participantIds: this.participants() });
   }
 }

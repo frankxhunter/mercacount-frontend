@@ -11,7 +11,7 @@ import { CentsPipe } from '../pipes/cents.pipe';
   template: `<button type="button" class="box" role="checkbox" [attr.aria-checked]="checked()" [attr.aria-label]="name()" (click)="checked.set(!checked())">
       @if (checked()) { <ion-icon name="checkmark" aria-hidden="true"></ion-icon> }
     </button>
-    <mc-tile [src]="imageUrl()" [name]="name()" />
+    <mc-tile [store]="store()" [src]="imageUrl()" [name]="name()" />
     <div class="text" [class.off]="!checked()">
       <span class="mc-row-title">{{ name() }}</span>
       <span class="mc-secondary">{{ checked() ? (unitCents() ? (unitCents() | cents) : 'Sin precio') : 'No entra en este pedido' }}</span>
@@ -38,6 +38,7 @@ import { CentsPipe } from '../pipes/cents.pipe';
 })
 export class McCheckRow {
   name = input.required<string>();
+  store = input('');
   imageUrl = input.required<string | null>();
   unitCents = input.required<number>();
   checked = model(true);

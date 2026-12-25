@@ -43,7 +43,7 @@
                 <ion-item-sliding (ionSwipe)="removeItem(i)">
                   <ion-item lines="none">
                     <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="editing.set(i)" (keydown.enter)="editing.set(i)">
-                      <mc-tile slot="start" [src]="i.product.imageUrl" [name]="i.product.name" />
+                      <mc-tile slot="start" [store]="i.product.store" [src]="i.product.imageUrl" [name]="i.product.name" />
                       <span class="mc-row-title">{{ i.product.name }}</span>
                       <span class="mc-secondary">{{ storeLabel(i.product.store) }} · {{ t.addedBy(nameOf(i.addedBy), i.quantity) }}</span>
                       <span slot="end" class="amount"><span class="mc-row-title">{{ i.product.unitPriceCents ? (i.quantity * i.product.unitPriceCents | cents) : 'Sin precio' }}</span><span class="mc-secondary">{{ freq(i) }}</span></span>
@@ -61,7 +61,7 @@
             <div class="mc-stack-12">
               @for (i of recurring(); track i.id) {
                 <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="editing.set(i)" (keydown.enter)="editing.set(i)">
-                  <mc-tile slot="start" [src]="i.product.imageUrl" [name]="i.product.name" />
+                  <mc-tile slot="start" [store]="i.product.store" [src]="i.product.imageUrl" [name]="i.product.name" />
                   <span class="mc-row-title">{{ i.product.name }}</span>
                   <span class="mc-secondary">{{ storeLabel(i.product.store) }} · {{ freq(i) }} · {{ nextText(i) }}</span>
                   @if (i.state === 'scheduled') { <div><button type="button" class="mc-link add-now" (click)="$event.stopPropagation(); activateNow(i)" (keydown.enter)="$event.stopPropagation()">{{ s.recurring.addNow }}</button><mc-help topic="now" /></div> }

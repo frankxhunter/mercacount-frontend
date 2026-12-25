@@ -1,4 +1,5 @@
-import { Component, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal, signal } from '@angular/core';
+import { individualStores } from '../../core/models/stores';
 import { IonIcon, IonModal } from '@ionic/angular';
 
 @Component({
@@ -28,10 +29,14 @@ import { IonIcon, IonModal } from '@ionic/angular';
       }
     } @else {
       <span class="initial">{{ initial() || name().charAt(0) }}</span>
+    }
+    @if (storeLogo(); as logo) {
+      <img class="store-logo" [src]="logo" width="16" height="16" alt="" />
     }`,
-  styles: `:host{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--s,48px);height:var(--s,48px);border-radius:12px;background:var(--mc-surface-2);overflow:hidden}
+  styles: `:host{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--s,48px);height:var(--s,48px);border-radius:12px;background:var(--mc-surface-2);position:relative}
+    .store-logo{position:absolute;bottom:-3px;inset-inline-end:-3px;pointer-events:none;object-fit:contain;background:white;border-radius:4px;box-shadow:0 0 0 2px var(--mc-surface)}
     .thumbnail,.thumbnail img{display:block;width:100%;height:100%;object-fit:cover}
-    .thumbnail{padding:0;background:transparent;cursor:zoom-in;border-radius:inherit}
+    .thumbnail{overflow:hidden;padding:0;background:transparent;cursor:zoom-in;border-radius:inherit}
     .thumbnail:focus-visible{outline-offset:-2px}
     .initial{font-size:20px;font-weight:800;color:var(--mc-accent)}
     .viewer{display:flex;flex-direction:column;color:var(--mc-text)}
@@ -43,6 +48,8 @@ import { IonIcon, IonModal } from '@ionic/angular';
 })
 export class McTile {
   src = input<string | null>(null);
+  store = input('');
+  protected readonly storeLogo = computed(() => individualStores.find(s => s.value === this.store())?.logo);
   name = input('');
   initial = input('');
   size = input(48);

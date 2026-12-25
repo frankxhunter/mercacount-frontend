@@ -1,5 +1,5 @@
 import { stores, storeLabel, lidlNotice } from '../../core/models/stores';
-import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner, IonToolbar } from '@ionic/angular';
 import { CatalogApi } from '../../core/api/catalog.api';
@@ -58,10 +58,11 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
           @case ('empty') { <mc-state icon="search-outline" [message]="t.noResults(q())" /> }
           @case ('error') { <mc-state icon="alert-circle-outline" [message]="error()" [actionLabel]="common.retry" (action)="search(true)" /> }
           @case ('results') {
+            @if (showSuggestions()) { <h2 class="mc-sheet-title">{{ t.suggestions }}</h2> }
             <div class="mc-stack-12">
               @for (p of results(); track p.id) {
                 <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="pick(p)" (keydown.enter)="pick(p)">
-                  <mc-tile slot="start" [src]="p.imageUrl" [name]="p.name" />
+                  <mc-tile slot="start" [store]="p.store" [src]="p.imageUrl" [name]="p.name" />
                   <span class="mc-row-title">{{ p.name }}</span>
                   <span class="mc-secondary">{{ storeLabel(p.store) }} @if (p.packaging) { · {{ p.packaging }} }</span>
                   <span slot="end" class="mc-row-title">
@@ -108,6 +109,8 @@ export class AddProductPage implements OnInit, OnDestroy {
   private readonly toast = inject(Toast);
 
   id = input.required<string>();
+  private readonly content = viewChild(IonContent);
+  readonly showSuggestions = signal(false);
   q = signal(''); view = signal<View>('idle'); error = signal('');
   results = signal<SearchResult[]>([]); total = signal(0); page = 0;
   members = signal<MemberView[]>([]);
@@ -137,10 +140,8 @@ export class AddProductPage implements OnInit, OnDestroy {
     if (this.needsPostal()) {
       this.view.set('idle');
       this.postalSheet.set(true);
-    } else if (value === 'lidl' || this.q().trim()) {
-      void this.search(true);
     } else {
-      this.onType('');
+      void this.search(true);
     }
   }
 
@@ -160,31 +161,30 @@ export class AddProductPage implements OnInit, OnDestroy {
 
   onType(v: string) {
     this.q.set(v); clearTimeout(this.debounce); clearTimeout(this.retry);
-    if (!v.trim() && this.store() !== 'lidl') {
-      ++this.seq;
-      this.results.set([]);
-      this.total.set(0);
-      this.page = 0;
-      this.error.set('');
-      this.view.set('idle');
-      return;
-    }
+    ++this.seq;
+    if (!v.trim()) return void this.search(true);
     this.debounce = setTimeout(() => this.search(true), 300); // retardo de 300 ms al escribir
   }
 
   async search(reset: boolean) {
     const q = this.q().trim(); if (!this.store()) return void this.ngOnInit();
-    if (!q && this.store() !== 'lidl') return;
+    let suggestions = !q && (reset || this.showSuggestions());
     const seq = ++this.seq;
     if (reset) { this.page = 0; this.view.set('loading'); }
     try {
-      const res = await this.catalog.search(q, this.page, 20, this.store());
+      let res = await this.catalog.search(q, this.page, 20, this.store(), suggestions);
       if (seq !== this.seq) return;
+      if (suggestions && reset && !res.items.length && this.store() === 'lidl') {
+        suggestions = false;
+        res = await this.catalog.search('', 0, 20, this.store());
+      }
+      if (seq !== this.seq) return;
+      this.showSuggestions.set(suggestions);
       this.lidlStore.set(res.lidlStore ?? null);
       const merged = reset ? res.items : this.merge(this.results(), res.items);
       this.results.set(merged);
       this.total.set(res.total);
-      this.view.set(this.results().length ? 'results' : 'empty');
+      this.view.set(this.results().length ? 'results' : suggestions ? 'idle' : 'empty');
     } catch (e) {
       if (seq !== this.seq) return;
       if (e instanceof ApiError && e.kind === 'postal-required') { this.needsPostal.set(true); this.postalSheet.set(true); this.view.set('idle'); return; }
@@ -215,7 +215,8 @@ export class AddProductPage implements OnInit, OnDestroy {
   async addItem(n: NewItem) {
     try {
       await this.itemsApi.add(Number(this.id()), this.meId()!, n);
-      this.results.update(rows => rows.map(p => p.id === n.product.id ? { ...p, favorite: true } : p));
+      this.onType('');
+      void this.content()?.scrollToTop();
       this.picked.set(null);
       this.toast.show(S.add.added(n.product.name));
     } catch (e) { this.toast.show(e instanceof ApiError ? e.userMessage : S.common.generic); }
@@ -228,7 +229,7 @@ export class AddProductPage implements OnInit, OnDestroy {
       await this.meSvc.update({ postalCode: this.postal() });
       this.missingPostal = false;
       this.needsPostal.set(false);
-      if (this.q().trim()) this.search(true);
+      void this.search(true);
     } catch (e) {
       this.postalError.set(e instanceof ApiError ? (e.kind === 'catalog-loading' ? S.errors.catalogDown : e.status === 400 && e.userMessage === S.common.generic ? S.errors.postalInvalid : e.userMessage) : S.common.generic);
     } finally { this.savingPostal.set(false); }
