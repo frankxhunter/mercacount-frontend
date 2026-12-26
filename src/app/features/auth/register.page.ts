@@ -5,13 +5,13 @@ import { IonContent } from '@ionic/angular';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/i18n/api-error';
 import { S } from '../../core/i18n/strings';
-import { SessionFlow } from '../../core/services/pending-invite.service';
+import { GoogleAccess } from './google-access';
 import { GoogleSignIn } from './google-sign-in';
 import { emailValid, passwordChecks } from './password-rules';
 
 @Component({
   selector: 'mc-register-page',
-  imports: [IonContent, FormsModule, RouterLink],
+  imports: [IonContent, FormsModule, RouterLink, GoogleAccess],
   template: `<ion-content>
     <div class="mc-page" style="max-width:420px">
       <div class="mc-topbar"><a class="mc-link" routerLink="/login" style="min-height:44px;display:inline-flex;align-items:center">‹ Entrar</a></div>
@@ -38,13 +38,14 @@ import { emailValid, passwordChecks } from './password-rules';
         }
       </div>
 
-      <button type="button" class="mc-btn-primary" (click)="submit()" [disabled]="busy() || !valid()">{{ t.createAccount }}</button>
+      <button type="button" class="mc-btn-primary" (click)="submit()" [disabled]="busy() || googleBusy() || !valid()">{{ t.createAccount }}</button>
+      <p class="mc-secondary">Consulta cómo usamos tus datos en la <a class="mc-link" routerLink="/privacy">política de privacidad</a> y cómo funciona MercaCount en los <a class="mc-link" routerLink="/terms">términos de uso</a>.</p>
       @if (emailTaken()) { <div class="mc-error-text mc-center" role="alert">{{ errors.emailTaken }}. <a class="mc-link" routerLink="/login">{{ t.enter }}</a></div> }
       @else if (error()) { <div class="mc-error-text mc-center" role="alert">{{ error() }}</div> }
 
       @if (googleEnabled) {
         <div class="mc-center mc-muted">{{ t.or }}</div>
-        <button type="button" class="mc-btn-outline" (click)="google()" [disabled]="busy()">{{ t.google }}</button>
+        <mc-google-access [register]="true" [disabled]="busy()" (pending)="googleBusy.set($event)" />
       }
       <div class="mc-center">{{ t.haveAccount }} <a class="mc-link" routerLink="/login" style="display:inline-block;min-height:44px;line-height:44px">{{ t.enter }}</a></div>
     </div>
@@ -56,17 +57,17 @@ export class RegisterPage {
   protected readonly errors = S.errors;
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly flow = inject(SessionFlow);
   private readonly gsi = inject(GoogleSignIn);
 
   email = signal(''); password = signal(''); show = signal(false);
   busy = signal(false); error = signal(''); emailTaken = signal(false);
   protected readonly googleEnabled = this.gsi.available;
+  protected readonly googleBusy = signal(false);
   checks = computed(() => passwordChecks(this.password()));
   valid = computed(() => emailValid(this.email().trim()) && this.checks().every(Boolean));
 
   async submit() {
-    if (!this.valid() || this.busy()) return;
+    if (!this.valid() || this.busy() || this.googleBusy()) return;
     this.busy.set(true); this.error.set(''); this.emailTaken.set(false);
     try {
       await this.auth.register(this.email().trim(), this.password());
@@ -77,10 +78,4 @@ export class RegisterPage {
     } finally { this.busy.set(false); }
   }
 
-  async google() {
-    this.busy.set(true);
-    try { await this.auth.loginWithGoogle(await this.gsi.getIdToken()); await this.flow.afterLogin(); }
-    catch (e) { this.error.set(e instanceof ApiError ? e.userMessage : S.common.generic); }
-    finally { this.busy.set(false); }
-  }
 }

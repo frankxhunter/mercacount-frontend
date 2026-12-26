@@ -8,10 +8,11 @@ import { S } from '../../core/i18n/strings';
 import { SessionFlow } from '../../core/services/pending-invite.service';
 import { McLogo } from '../../shared/components';
 import { GoogleSignIn } from './google-sign-in';
+import { GoogleAccess } from './google-access';
 
 @Component({
   selector: 'mc-login-page',
-  imports: [IonContent, FormsModule, RouterLink, McLogo],
+  imports: [IonContent, FormsModule, RouterLink, McLogo, GoogleAccess],
   template: `<ion-content>
     <div class="mc-page" style="max-width:420px">
       <div class="mc-center" style="margin-top:12px"><mc-logo variant="symbol" [height]="72" /></div>
@@ -25,7 +26,7 @@ import { GoogleSignIn } from './google-sign-in';
         <div class="mc-info-card alt" role="alert">
           <div class="mc-row-title">{{ t.unverifiedTitle }}</div>
           <div class="mc-secondary" style="margin:4px 0 8px">{{ t.unverifiedText }}</div>
-          <button type="button" class="mc-link" style="min-height:44px" (click)="resend()" [disabled]="busy()">{{ t.resend }}</button>
+          <button type="button" class="mc-link" style="min-height:44px" (click)="resend()" [disabled]="busy() || googleBusy()">{{ t.resend }}</button>
         </div>
       }
 
@@ -41,13 +42,20 @@ import { GoogleSignIn } from './google-sign-in';
         </div>
       </div>
 
-      <button type="button" class="mc-btn-primary" (click)="submit()" [disabled]="busy() || !email || !password()">{{ t.enter }}</button>
+      <button type="button" class="mc-btn-primary" (click)="submit()" [disabled]="busy() || googleBusy() || !email || !password()">{{ t.enter }}</button>
       @if (error()) { <div class="mc-error-text mc-center" role="alert">{{ error() }}</div> }
 
-      <div class="mc-center mc-muted">{{ t.or }}</div>
-      @if (googleEnabled) { <button type="button" class="mc-btn-outline" (click)="google()" [disabled]="busy()">{{ t.google }}</button> }
+      @if (googleEnabled) {
+        <div class="mc-center mc-muted">{{ t.or }}</div>
+        <mc-google-access [disabled]="busy()" (pending)="googleBusy.set($event)" />
+      }
 
       <div class="mc-center">{{ t.firstTime }} <a class="mc-link" routerLink="/register" style="display:inline-block;min-height:44px;line-height:44px">{{ t.createAccount }}</a></div>
+      <nav class="mc-center mc-secondary" aria-label="Información de MercaCount">
+        <a class="mc-link" routerLink="/about">Sobre MercaCount</a> ·
+        <a class="mc-link" routerLink="/privacy">Privacidad</a> ·
+        <a class="mc-link" routerLink="/terms">Términos</a>
+      </nav>
     </div>
   </ion-content>`,
 })
@@ -62,9 +70,10 @@ export class LoginPage {
   show = signal(false); busy = signal(false); bad = signal(false);
   error = signal(''); unverified = signal(false);
   protected readonly googleEnabled = this.gsi.available;
+  protected readonly googleBusy = signal(false);
 
   async submit() {
-    if (this.busy() || !this.email || !this.password()) return;
+    if (this.busy() || this.googleBusy() || !this.email || !this.password()) return;
     this.busy.set(true); this.error.set(''); this.bad.set(false); this.unverified.set(false);
     try {
       await this.auth.login(this.email.trim(), this.password());
@@ -82,6 +91,7 @@ export class LoginPage {
 
   /** Reenviar = volver a llamar a /auth/register con el email y la contraseña escritos. */
   async resend() {
+    if (this.busy() || this.googleBusy()) return;
     if (!this.email || !this.password()) { this.error.set(S.auth.emailInvalid); return; }
     this.busy.set(true);
     try {
@@ -91,13 +101,4 @@ export class LoginPage {
     finally { this.busy.set(false); }
   }
 
-  async google() {
-    this.busy.set(true); this.error.set('');
-    try {
-      const idToken = await this.gsi.getIdToken();
-      await this.auth.loginWithGoogle(idToken);
-      await this.flow.afterLogin();
-    } catch (e) { this.error.set(e instanceof ApiError ? e.userMessage : S.common.generic); }
-    finally { this.busy.set(false); }
-  }
 }

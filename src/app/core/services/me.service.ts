@@ -29,5 +29,10 @@ export class MeService {
     this.clear();
   }
 
+  async linkGoogle(token: string, password: string) {
+    const me = await firstValueFrom(this.http.post<Me>(apiUrl('/me/google'), { token, password }));
+    this.me.set(me);
+  }
+
   clear() { this.me.set(null); }
 }

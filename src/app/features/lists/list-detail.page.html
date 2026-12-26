@@ -3,7 +3,7 @@
     <ion-buttons slot="start"><ion-back-button defaultHref="/lists" text="Listas" icon="chevron-back"></ion-back-button></ion-buttons>
     <ion-buttons slot="end">
       <button type="button" class="icon-btn" aria-label="Buscar en la lista" (click)="searching.set(!searching()); filter.set('')"><ion-icon name="search-outline" aria-hidden="true"></ion-icon></button>
-      <button type="button" class="icon-btn" aria-label="Más opciones" (click)="menu()"><ion-icon name="ellipsis-horizontal" aria-hidden="true"></ion-icon></button>
+      <button type="button" class="icon-btn" [attr.aria-label]="t.menu.settings" aria-haspopup="dialog" (click)="menu()"><ion-icon name="ellipsis-horizontal" aria-hidden="true"></ion-icon></button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
@@ -14,7 +14,10 @@
     @else if (error()) { <mc-state icon="alert-circle-outline" [message]="error()" [actionLabel]="s.common.retry" (action)="load()" /> }
     @else if (list(); as l) {
       <div class="head">
-        <mc-tile [initial]="listInitial()" />
+        <button type="button" class="emoji-button" [attr.aria-label]="s.listEmoji.change"
+          aria-haspopup="dialog" (click)="changeEmoji()">
+          <mc-tile [initial]="l.emoji ?? l.name.charAt(0).toUpperCase()" aria-hidden="true" />
+        </button>
         <h1 class="mc-list-title">{{ l.name }}</h1>
         <mc-avatar-row [members]="members()" />
       </div>
@@ -150,6 +153,9 @@
     }
   }
 </mc-sheet>
+
+<mc-list-emoji-picker [(open)]="emojiOpen" [value]="list()?.emoji ?? undefined" [saving]="savingEmoji()"
+  [error]="emojiError()" (confirmed)="saveEmoji($event)" />
 
 <mc-sheet [open]="storeEditorOpen()" (closed)="storeEditorOpen.set(false)">
   <mc-store-selector [(value)]="draftStore" [attr.inert]="savingStore() ? '' : null" />

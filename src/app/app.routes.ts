@@ -3,6 +3,9 @@ import { authGuard, publicOnlyGuard } from './core/guards/auth.guards';
 
 export const routes: Routes = [
   // Públicas
+  { path: 'about', title: 'Sobre MercaCount', data: { page: 'about' }, loadComponent: () => import('./features/public/public.page').then(m => m.PublicPage) },
+  { path: 'privacy', title: 'Política de privacidad · MercaCount', data: { page: 'privacy' }, loadComponent: () => import('./features/public/public.page').then(m => m.PublicPage) },
+  { path: 'terms', title: 'Términos de uso · MercaCount', data: { page: 'terms' }, loadComponent: () => import('./features/public/public.page').then(m => m.PublicPage) },
   { path: 'help/mcp', title: 'Conectar un asistente · MercaCount', loadComponent: () => import('./features/profile/mcp-guide.page').then(m => m.McpGuidePage) },
   { path: 'login', canActivate: [publicOnlyGuard], loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage) },
   { path: 'register', canActivate: [publicOnlyGuard], loadComponent: () => import('./features/auth/register.page').then((m) => m.RegisterPage) },

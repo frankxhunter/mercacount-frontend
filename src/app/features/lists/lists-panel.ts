@@ -1,5 +1,6 @@
 import { storeLabel } from '../../core/models/stores';
 import { Component, OnInit, effect, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
@@ -26,7 +27,7 @@ import { McCardRow, McFab, McLogo, McSheet, McSkeletons, McState, McTile } from 
         <div class="mc-stack-12">
           @for (l of lists(); track l.id) {
             <mc-card-row [pressable]="true" role="button" tabindex="0" [class.active]="layout.activeListId() === l.id" (click)="open(l)" (keydown.enter)="open(l)">
-              <mc-tile slot="start" [initial]="l.name.charAt(0).toUpperCase()" />
+              <mc-tile slot="start" [initial]="l.emoji ?? l.name.charAt(0).toUpperCase()" aria-hidden="true" />
               <span class="mc-row-title">{{ l.name }}</span>
               <span class="mc-secondary">{{ storeLabel(l.defaultStore) }} · {{ t.members(l.memberCount) }}</span>
               <ion-icon slot="end" name="chevron-forward" class="mc-muted" aria-hidden="true"></ion-icon>
@@ -66,6 +67,9 @@ export class ListsPanel implements OnInit {
   joinOpen = signal(false); code = signal(''); joinError = signal(''); joining = signal(false);
 
   constructor() {
+    this.api.appearanceChanged.pipe(takeUntilDestroyed()).subscribe(updated => {
+      this.lists.update(lists => lists.map(list => list.id === updated.id ? { ...list, emoji: updated.emoji, defaultStore: updated.defaultStore } : list));
+    });
     // En el panel lateral se recarga en silencio al cambiar de ruta (lista creada, borrada, renombrada…).
     effect(() => { this.layout.url(); if (this.inSidePanel() && !this.loading()) this.load(true); });
   }

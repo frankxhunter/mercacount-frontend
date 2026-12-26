@@ -3,8 +3,8 @@ export interface AuthResponse {
   token: string; refreshToken: string; tokenType: 'Bearer';
   expiresInMs: number; refreshExpiresInMs: number; email: string;
 }
-export interface Me { id: number; email: string; displayName: string | null; postalCode: string | null; emailVerified: boolean; }
-export interface ShoppingList { id: number; name: string; defaultStore: string; createdBy: number; createdAt: string; memberCount: number; }
+export interface Me { id: number; email: string; displayName: string | null; postalCode: string | null; emailVerified: boolean; googleLinked?: boolean; }
+export interface ShoppingList { id: number; name: string; emoji?: string | null; defaultStore: string; createdBy: number; createdAt: string; memberCount: number; }
 export interface Member { userId: number; email: string; displayName: string | null; joinedAt: string; }
 export interface Invitation { id: number; code: string; link: string; expiresAt: string; revoked: boolean; }
 export interface Product {

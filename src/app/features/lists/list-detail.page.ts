@@ -19,6 +19,7 @@ import { Toast } from '../../core/services/toast.service';
 import { ListEventType, RealtimeService } from '../../core/realtime/realtime.service';
 import { CentsPipe } from '../../shared/pipes/cents.pipe';
 import { McHelp, McAvatar, McAvatarRow, McCardRow, McFab, McSegment, McSheet, McSkeletons, McState, McTile } from '../../shared/components';
+import { ListEmojiPicker } from './list-emoji-picker';
 import { StoreSelector } from './store-selector';
 import { ItemSheet } from '../items/item-sheet';
 
@@ -36,7 +37,7 @@ interface PersonSection {
 @Component({
   selector: 'mc-list-detail-page',
   imports: [McHelp, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, IonItem, IonItemSliding, IonItemOptions, IonItemOption,
-    McTile, McAvatar, McAvatarRow, McSegment, McCardRow, McFab, McSheet, McSkeletons, McState, ItemSheet, StoreSelector, CentsPipe],
+    McTile, McAvatar, McAvatarRow, McSegment, McCardRow, McFab, McSheet, McSkeletons, McState, ItemSheet, StoreSelector, ListEmojiPicker, CentsPipe],
   templateUrl: './list-detail.page.html',
   styleUrl: './list-detail.page.scss',
 })
@@ -198,7 +199,8 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
     if (type === 'members') {
       this.openOrder.set(null);
       void this.load();
-    } else if (type === 'items') void this.refreshItems();
+    } else if (type === 'appearance') void this.refreshAppearance();
+    else if (type === 'items') void this.refreshItems();
     else void this.loadTab(true);
   }
 
@@ -233,7 +235,6 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
   freq(i: ListItem) { return i.recurrence ? S.add.everyLabel(i.recurrence.every, i.recurrence.unit) : S.detail.once; }
   date(iso: string) { return shortDate(iso); }
   nextText(i: ListItem) { return i.state === 'active' ? 'En la lista ahora' : S.recurring.next(shortDate(i.nextAppearance!)); }
-  listInitial() { return (this.list()?.name ?? '?').charAt(0).toUpperCase(); }
   fmt(c: number) { return formatCents(c); }
   absFmt(c: number) { return (c > 0 ? '+' : c < 0 ? '−' : '') + formatCents(Math.abs(c)); }
 
@@ -297,11 +298,51 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
     }
   }
 
+  readonly emojiOpen = signal(false);
+  readonly savingEmoji = signal(false);
+  readonly emojiError = signal('');
+
+  changeEmoji() {
+    this.emojiError.set('');
+    this.emojiOpen.set(true);
+  }
+
+  async saveEmoji(emoji: string | undefined) {
+    if (!emoji || this.savingEmoji()) return;
+    if (emoji === this.list()?.emoji) {
+      this.emojiOpen.set(false);
+      return;
+    }
+    this.savingEmoji.set(true);
+    this.emojiError.set('');
+    try {
+      const updated = await this.lists.changeEmoji(this.listId(), emoji);
+      this.applyEmoji(updated);
+      this.emojiOpen.set(false);
+    } catch (e) {
+      this.emojiError.set(e instanceof ApiError ? e.userMessage : S.common.generic);
+    } finally {
+      this.savingEmoji.set(false);
+    }
+  }
+
+  private async refreshAppearance() {
+    try {
+      this.applyEmoji(await this.lists.refreshAppearance(this.listId()));
+    } catch { /* se mantiene el icono hasta la siguiente carga */ }
+  }
+
+  private applyEmoji(updated: ShoppingList) {
+    this.list.update(list => list?.id === updated.id ? { ...list, emoji: updated.emoji, defaultStore: updated.defaultStore } : list);
+  }
+
   async menu() {
     const sheet = await this.actions.create({
       cssClass: 'mc-action-sheet',
+      header: S.detail.menu.settings,
       buttons: [
         { text: S.detail.menu.members, handler: () => { this.router.navigate(['/lists', this.id(), 'members']); } },
+        { text: S.listEmoji.change, handler: () => { void sheet.onDidDismiss().then(() => this.changeEmoji()); } },
         { text: 'Cambiar tiendas', handler: () => { this.changeStore(); } },
         { text: S.detail.menu.rename, handler: () => { this.rename(); } },
         { text: S.detail.menu.leave, handler: () => { this.confirmLeave(); } },

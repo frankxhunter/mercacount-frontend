@@ -55,8 +55,8 @@ export class AuthService {
     await this.save(res);
   }
 
-  async loginWithGoogle(idToken: string) {
-    const res = await firstValueFrom(this.http.post<AuthResponse>(apiUrl('/auth/google'), { token: idToken }));
+  async loginWithGoogle(idToken: string, recoveryCode?: string) {
+    const res = await firstValueFrom(this.http.post<AuthResponse>(apiUrl('/auth/google'), { token: idToken, recoveryCode }));
     await this.save(res);
   }
 

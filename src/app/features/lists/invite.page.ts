@@ -19,7 +19,7 @@ import { McAvatarRow, McSkeletons, McState, McTile } from '../../shared/componen
       @if (loading()) { <mc-skeletons [count]="3" /> }
       @else if (error()) { <mc-state icon="alert-circle-outline" [message]="error()" [actionLabel]="common.retry" (action)="init()" /> }
       @else if (list() && invitation()) {
-        <div style="display:flex;justify-content:center;margin-top:8px"><mc-tile [initial]="list()!.name.charAt(0).toUpperCase()" /></div>
+        <div style="display:flex;justify-content:center;margin-top:8px"><mc-tile [initial]="list()!.emoji ?? list()!.name.charAt(0).toUpperCase()" aria-hidden="true" /></div>
         <div class="mc-stack-12">
           <h1 class="mc-title-26">{{ t.created(list()!.name) }}</h1>
           <p class="mc-muted" style="margin:0">{{ t.subtitle }}</p>

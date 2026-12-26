@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subject } from 'rxjs';
 import { apiUrl } from '../config';
 import { Invitation, Member, ShoppingList } from '../models';
 
@@ -8,9 +8,31 @@ import { Invitation, Member, ShoppingList } from '../models';
 export class ListsApi {
   private readonly http = inject(HttpClient);
 
+  private readonly appearance = new Subject<ShoppingList>();
+  readonly appearanceChanged = this.appearance.asObservable();
+
   list() { return firstValueFrom(this.http.get<ShoppingList[]>(apiUrl('/lists'))); }
   get(id: number) { return firstValueFrom(this.http.get<ShoppingList>(apiUrl(`/lists/${id}`))); }
-  create(name: string, defaultStore = 'mercadona') { return firstValueFrom(this.http.post<ShoppingList>(apiUrl('/lists'), { name, defaultStore })); }
+  create(name: string, defaultStore = 'mercadona', emoji?: string) {
+    return firstValueFrom(this.http.post<ShoppingList>(apiUrl('/lists'), { name, defaultStore, emoji }));
+  }
+
+  suggestEmoji(name: string) {
+    return this.http.post<{ emoji: string | null }>(apiUrl('/lists/emoji-suggestion'), { name });
+  }
+
+  async changeEmoji(id: number, emoji: string) {
+    const list = await firstValueFrom(this.http.patch<ShoppingList>(apiUrl(`/lists/${id}`), { emoji }));
+    this.appearance.next(list);
+    return list;
+  }
+
+  async refreshAppearance(id: number) {
+    const list = await this.get(id);
+    this.appearance.next(list);
+    return list;
+  }
+
   changeStore(id: number, defaultStore: string) {
     return firstValueFrom(this.http.patch<ShoppingList>(apiUrl(`/lists/${id}`), { defaultStore }));
   }

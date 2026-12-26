@@ -1,0 +1,103 @@
+.public-page {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+
+header, footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: .75rem;
+}
+
+header a, footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+main {
+  padding-block: clamp(2rem, 8vw, 5rem);
+}
+
+.intro {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: clamp(1.5rem, 6vw, 4rem);
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-weight: 900;
+  line-height: 1.08;
+  font-size: clamp(2rem, 6vw, 4.5rem);
+  text-wrap: balance;
+}
+
+p, li, dd {
+  line-height: 1.65;
+}
+
+.primary-link {
+  display: inline-flex;
+  width: auto;
+  align-items: center;
+  padding-inline: 1.5rem;
+  text-decoration: none;
+}
+
+.shopping-summary {
+  margin: 0;
+  padding: 1.5rem;
+  border: 1px solid currentColor;
+  border-radius: 1rem;
+}
+
+dt {
+  font-weight: 800;
+}
+
+dd {
+  margin: .25rem 0 1rem;
+}
+
+dd:last-child {
+  margin-bottom: 0;
+}
+
+.document {
+  max-width: 70ch;
+  overflow-wrap: anywhere;
+}
+
+.document h2 {
+  margin-block: 1.75rem .5rem;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.document li + li {
+  margin-top: .5rem;
+}
+
+footer {
+  border-block: 1px solid currentColor;
+  border-bottom: 0;
+  padding-block: .5rem;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+@media (max-width: 40rem) {
+  .intro {
+    grid-template-columns: 1fr;
+  }
+}

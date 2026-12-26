@@ -19,8 +19,16 @@ export class ApiError extends Error {
 
 // Mensajes de API.md (texto plano en inglés) → español. Los nombres exactos pueden variar un poco: se compara por fragmento.
 const KNOWN: { match: RegExp; kind: ApiErrorKind; message: string }[] = [
+  { match: /^GOOGLE_LINK_REQUIRED$/, kind: 'forbidden', message: 'Entra con tu contraseña de MercaCount y vincula Google desde Perfil. Si aún no has confirmado tu correo, confírmalo primero.' },
+  { match: /^GOOGLE_EMAIL_CONFIRMATION_REQUIRED$/, kind: 'forbidden', message: 'Crea primero una cuenta con ese correo, confírmalo y vincula Google desde Perfil.' },
+  { match: /^GOOGLE_EMAIL_MISMATCH$/, kind: 'forbidden', message: 'Elige una cuenta de Google con el mismo correo que tu cuenta de MercaCount.' },
+  { match: /^GOOGLE_ALREADY_LINKED$/, kind: 'conflict', message: 'Ya hay una vinculación con Google para una de estas cuentas.' },
+  { match: /^GOOGLE_RECOVERY_INVALID$/, kind: 'validation', message: 'El código no es válido o ha caducado. Vuelve a iniciar el acceso con Google para pedir otro.' },
+  { match: /^GOOGLE_RECOVERY_UNAVAILABLE$/, kind: 'server', message: 'No se pudo enviar el código de confirmación. Inténtalo más tarde.' },
+  { match: /^Invalid Google token$/, kind: 'forbidden', message: 'Google no pudo verificar la cuenta. Elige la cuenta y vuelve a intentarlo.' },
   { match: /lidl product no longer available/i, kind: 'validation', message: 'El artículo de Lidl ya no está disponible. Actualiza la búsqueda.' },
   { match: /enter the price on the receipt/i, kind: 'validation', message: 'Falta un precio. Actualiza la compra e indica el importe del ticket.' },
+  { match: /unknown list emoji/i, kind: 'validation', message: S.listEmoji.invalid },
   { match: /contains products from another store/i, kind: 'validation', message: 'Hay productos de la otra tienda. Revisa también los recurrentes antes de cambiar.' },
   { match: /product not allowed/i, kind: 'validation', message: 'Esta lista ya no admite productos de esa tienda.' },
   { match: /user is disabled/i, kind: 'user-disabled', message: S.errors.confirmEmail },

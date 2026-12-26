@@ -1,0 +1,82 @@
+<ion-content>
+  <div class="public-page">
+    <header>
+      <a routerLink="/about" aria-label="MercaCount, portada"><mc-logo variant="wordmark" [width]="144" /></a>
+      <a class="mc-link" routerLink="/login">Entrar</a>
+    </header>
+
+    @switch (page) {
+      @case ('about') {
+        <main class="intro">
+          <div>
+            <h1>La compra de casa, en una lista compartida.</h1>
+            <p>Organiza qué falta, quién compra y cómo se reparte el gasto. Invita a las personas con las que haces la compra y consultad la misma lista desde el móvil.</p>
+            <a class="mc-btn-primary primary-link" routerLink="/register">Crear cuenta</a>
+          </div>
+          <dl class="shopping-summary">
+            <dt>Antes de comprar</dt>
+            <dd>Añade productos y programa los que compras a menudo.</dd>
+            <dt>Al cerrar la compra</dt>
+            <dd>Apunta el importe y elige quién participa en el reparto.</dd>
+            <dt>Después</dt>
+            <dd>Consulta los saldos y registra los pagos entre miembros.</dd>
+          </dl>
+        </main>
+      }
+      @case ('privacy') {
+        <main class="document">
+          <h1>Política de privacidad</h1>
+          <p>Frank Mesa, titular de MercaCount en España, es el responsable del tratamiento. Para cualquier consulta sobre tus datos, escribe a <a href="mailto:mercacount.info@gmail.com">mercacount.info@gmail.com</a>.</p>
+
+          <h2>Qué datos usamos y para qué</h2>
+          <ul>
+            <li><strong>Cuenta y sesión.</strong> Usamos tu correo, las credenciales de acceso y los datos de sesión para crear y proteger tu cuenta. Si eliges contraseña, guardamos un hash de la contraseña. El nombre visible y el código postal son opcionales. Podemos enviar el código postal a Mercadona para resolver el catálogo disponible en tu zona.</li>
+            <li><strong>Listas y compras.</strong> Guardamos tus listas, artículos, invitaciones, compras, repartos y pagos para ofrecer las funciones que solicitas. Los miembros de una lista pueden ver el contenido compartido y los datos de participación necesarios para gestionarla.</li>
+            <li><strong>Acceso con Google.</strong> Si eliges Google, usamos la credencial que recibimos para validar el acceso y conservamos el identificador de tu cuenta de Google para reconocerla la próxima vez. Si necesitas recuperar una vinculación antigua, te enviamos un código temporal al correo de MercaCount. Esta función no solicita acceso a tu correo de Gmail ni a tus archivos de Drive.</li>
+            <li><strong>Asistentes.</strong> Si conectas un asistente por MCP, puede recibir y gestionar datos de tus listas según los permisos que concedas. Puedes revocar la conexión desde Perfil. El uso que haga el asistente de los datos que reciba también se rige por su propia política de privacidad.</li>
+            <li><strong>Operación y soporte.</strong> Tratamos los mensajes que nos envíes y los datos técnicos necesarios para responder, diagnosticar errores y proteger el servicio.</li>
+          </ul>
+          <p>Tratamos los datos necesarios para prestarte el servicio que solicitas. Para la seguridad y la resolución de incidencias nos basamos en el interés legítimo de mantener el servicio operativo y proteger las cuentas. Atendemos las solicitudes sobre tus derechos en cumplimiento de nuestras obligaciones legales.</p>
+
+          <h2>Alojamiento y destinatarios</h2>
+          <p>La API y la base de datos se alojan en un servidor propio en España. Vercel aloja la web, Cloudflare presta servicios de red y ejecuta la conexión MCP, y Gmail envía el correo de verificación. Google interviene en la autenticación si eliges ese método. Cuando solicitas una conexión con un asistente, también interviene el proveedor de ese asistente.</p>
+          <p>Algunos proveedores pueden tratar datos fuera del Espacio Económico Europeo. Cuando corresponda, las transferencias se amparan en una decisión de adecuación o en garantías como las cláusulas contractuales tipo. Puedes escribirnos para solicitar información sobre las garantías aplicables. Consulta también los avisos de <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> y <a href="https://policies.google.com/privacy?hl=es">Google</a>.</p>
+
+          <h2>Almacenamiento en el navegador</h2>
+          <p>La web usa almacenamiento local para mantener la sesión, recordar el tema y conservar invitaciones pendientes. La PWA usa caché para cargar archivos de la aplicación. La conexión MCP puede usar una cookie temporal de seguridad. Si eliges el acceso con Google, su componente puede utilizar almacenamiento del navegador. Puedes cerrar la sesión y borrar los datos del sitio desde tu navegador.</p>
+
+          <h2>Conservación y borrado</h2>
+          <p>Conservamos los datos de cuenta mientras la cuenta siga activa y los registros técnicos durante el tiempo necesario para gestionar la seguridad y las incidencias. Las copias puntuales de despliegue se eliminan después de verificar que el despliegue funciona.</p>
+          <p>Puedes borrar tu cuenta desde <strong>Perfil → Borrar cuenta</strong>. Se eliminan tu perfil, tus sesiones, tus conexiones MCP y las listas en las que solo estás tú. Los demás miembros conservan el historial de las listas compartidas sin tus datos de perfil. En ese historial puede quedar un identificador de participante.</p>
+
+          <h2>Tus derechos</h2>
+          <p>Puedes solicitar acceso, rectificación, supresión, limitación, oposición o portabilidad, según corresponda. Escribe al correo indicado arriba. También puedes presentar una reclamación ante la <a href="https://www.aepd.es/">Agencia Española de Protección de Datos</a>.</p>
+        </main>
+      }
+      @case ('terms') {
+        <main class="document">
+          <h1>Términos de uso</h1>
+          <p>MercaCount es un proyecto personal gratuito de Frank Mesa para organizar compras compartidas y repartir gastos.</p>
+          <h2>Tu cuenta y tus listas</h2>
+          <p>Mantén a salvo tus credenciales y comparte las invitaciones solo con quienes quieras incluir. Añade a las listas información que puedas compartir con sus miembros y respeta sus permisos y su privacidad.</p>
+          <h2>Compras y saldos</h2>
+          <p>Los precios del catálogo pueden cambiar. Comprueba el precio final en la tienda. MercaCount sirve para anotar importes, repartos y pagos entre miembros. Los pagos se realizan fuera de la app.</p>
+          <h2>Conexiones con asistentes</h2>
+          <p>Las conexiones con asistentes son opcionales. Revisa los permisos antes de conectar un asistente y revócalos desde Perfil cuando dejes de usarlo.</p>
+          <h2>Disponibilidad y cierre de cuenta</h2>
+          <p>El servicio puede cambiar o interrumpirse por mantenimiento o incidencias. Puedes dejar de usarlo y borrar tu cuenta desde Perfil. La <a routerLink="/privacy">política de privacidad</a> explica qué ocurre con los datos y el historial compartido.</p>
+          <h2>Contacto</h2>
+          <p>Para consultas sobre MercaCount, escribe a <a href="mailto:mercacount.info@gmail.com">mercacount.info@gmail.com</a>.</p>
+        </main>
+      }
+    }
+
+    <footer>
+      <nav aria-label="Información de MercaCount">
+        <a routerLink="/about">Sobre MercaCount</a>
+        <a routerLink="/privacy">Privacidad</a>
+        <a routerLink="/terms">Términos de uso</a>
+      </nav>
+    </footer>
+  </div>
+</ion-content>

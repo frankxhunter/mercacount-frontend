@@ -1,8 +1,8 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AlertController, IonContent, IonIcon } from '@ionic/angular';
-import { extensionPuzzleOutline } from 'ionicons/icons';
+import { AlertController, IonContent, IonIcon, IonModal } from '@ionic/angular';
+import { checkmarkCircleOutline, extensionPuzzleOutline, keyOutline } from 'ionicons/icons';
 import { AuthService } from '../../core/auth/auth.service';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { ApiError } from '../../core/i18n/api-error';
@@ -11,17 +11,38 @@ import { MeService } from '../../core/services/me.service';
 import { ThemeChoice, ThemeService } from '../../core/services/theme.service';
 import { Toast } from '../../core/services/toast.service';
 import { McSegment, McSkeletons, McState } from '../../shared/components';
+import { GoogleButton } from '../auth/google-button';
+import { GoogleSignIn } from '../auth/google-sign-in';
 
 declare const APP_VERSION: string;
 
 /** Perfil: nombre visible, código postal (con aviso del catálogo), tema y cerrar sesión. */
 @Component({
   selector: 'mc-profile-page',
-  imports: [IonContent, IonIcon, RouterLink, FormsModule, McSegment, McSkeletons, McState],
+  imports: [IonContent, IonIcon, IonModal, RouterLink, FormsModule, McSegment, McSkeletons, McState, GoogleButton],
   styles: `.integration { color:var(--mc-text); min-height:64px; }
     .version { display:block; text-align:center; font-size:12px; line-height:1.5; user-select:text; }
     .integration ion-icon { font-size:21px; color:var(--mc-accent); }
     .integration small { display:block; margin-top:2px; }
+    .google-entry { width:100%; text-align:start; font:inherit; }
+    .google-entry ion-icon.google-check { color:var(--mc-positive); }
+    ion-modal.google-dialog {
+      --width:min(calc(100% - 2rem), 26rem);
+      --height:fit-content;
+      --max-height:calc(100dvh - 2rem);
+      --border-radius:20px;
+      --background:var(--mc-surface);
+    }
+    .google-dialog-body {
+      display:grid; gap:1rem; padding:1.25rem;
+      max-height:calc(100dvh - 2rem); overflow-y:auto;
+    }
+    .google-dialog-body p, .google-dialog-body h2 { margin:0; }
+    .google-dialog-body .mc-input { background:var(--mc-surface-2); }
+    .google-dialog-email { overflow-wrap:anywhere; }
+    .google-dialog-actions { display:grid; gap:.625rem; }
+    .google-dialog-actions mc-google-button { min-width:0; }
+    .google-dialog-actions .mc-link { min-height:44px; }
     .delete-account { color:var(--mc-negative); border-color:currentColor; }`,
   template: `<ion-content>
     <div class="mc-page" style="max-width:480px">
@@ -57,6 +78,49 @@ declare const APP_VERSION: string;
             <ion-icon name="chevron-forward" aria-hidden="true" />
           </a>
         </section>
+        @if (googleEnabled) {
+          <section class="mc-stack-12" aria-labelledby="google-profile">
+            <h2 id="google-profile" class="mc-section-label">Acceso</h2>
+            @if (me()?.googleLinked) {
+              <div class="mc-info-card mc-row integration google-entry" role="status">
+                <ion-icon [icon]="googleKey" aria-hidden="true" />
+                <span class="mc-spacer"><strong>Google</strong><small class="mc-secondary">Cuenta vinculada</small></span>
+                <ion-icon class="google-check" [icon]="googleCheck" aria-hidden="true" />
+              </div>
+            } @else {
+              <button type="button" class="mc-info-card mc-row integration google-entry"
+                (click)="googleDialogOpen.set(true)">
+                <ion-icon [icon]="googleKey" aria-hidden="true" />
+                <span class="mc-spacer"><strong>Vincular Google</strong><small class="mc-secondary">Entra con Google en esta cuenta</small></span>
+                <ion-icon name="chevron-forward" aria-hidden="true" />
+              </button>
+            }
+          </section>
+          <ion-modal class="google-dialog" [isOpen]="googleDialogOpen()" [canDismiss]="canDismissGoogle"
+            aria-label="Vincular Google" (didDismiss)="resetGoogleDialog()">
+            <ng-template>
+              <div class="google-dialog-body">
+                <h2 class="mc-title-26">Vincular Google</h2>
+                <p class="mc-secondary">Confirma tu contraseña y elige en Google el correo
+                  <strong class="google-dialog-email">{{ me()?.email }}</strong>.
+                </p>
+                <div class="mc-field">
+                  <label for="google-password">Contraseña de MercaCount</label>
+                  <input id="google-password" class="mc-input" type="password" autocomplete="current-password"
+                    [(ngModel)]="googlePassword" [disabled]="linkingGoogle()" />
+                </div>
+                @if (googleError()) { <p class="mc-error-text" role="alert">{{ googleError() }}</p> }
+                @if (linkingGoogle()) { <p class="mc-secondary" role="status">Vinculando cuenta…</p> }
+                <div class="google-dialog-actions">
+                  <mc-google-button [autoStart]="true" [disabled]="linkingGoogle() || !googlePassword"
+                    (credential)="linkGoogle($event)" />
+                  <button type="button" class="mc-link" [disabled]="linkingGoogle()"
+                    (click)="googleDialogOpen.set(false)">{{ common.cancel }}</button>
+                </div>
+              </div>
+            </ng-template>
+          </ion-modal>
+        }
         <div class="mc-spacer"></div>
         <button type="button" class="mc-btn-outline" [disabled]="deletingAccount()" (click)="logout()">{{ t.logout }}</button>
         <button type="button" class="mc-btn-outline delete-account" [disabled]="deletingAccount()"
@@ -70,6 +134,8 @@ declare const APP_VERSION: string;
 })
 export class ProfilePage implements OnInit {
   protected readonly puzzle = extensionPuzzleOutline;
+  protected readonly googleKey = keyOutline;
+  protected readonly googleCheck = checkmarkCircleOutline;
   protected readonly t = S.profile;
   protected readonly version = typeof APP_VERSION === 'undefined' ? 'local' : APP_VERSION;
   protected readonly common = S.common;
@@ -86,6 +152,12 @@ export class ProfilePage implements OnInit {
   loading = signal(true); error = signal(''); postalError = signal(''); catalogPreparing = signal(false);
   protected readonly deletingAccount = signal(false);
   protected readonly deleteAccountError = signal('');
+  protected readonly googleEnabled = inject(GoogleSignIn).available;
+  protected readonly googleDialogOpen = signal(false);
+  protected readonly linkingGoogle = signal(false);
+  protected readonly googleError = signal('');
+  protected readonly canDismissGoogle = async () => !this.linkingGoogle();
+  protected googlePassword = '';
 
   ngOnInit() { this.load(); }
   digits(v: string) { return (v ?? '').replace(/\D/g, '').slice(0, 5); }
@@ -125,6 +197,32 @@ export class ProfilePage implements OnInit {
   setTheme(v: string) { this.theme.set(v as ThemeChoice); }
 
   async logout() { await this.auth.logout(); this.meSvc.clear(); }
+
+  protected resetGoogleDialog() {
+    this.googleDialogOpen.set(false);
+    this.googlePassword = '';
+    this.googleError.set('');
+  }
+
+  protected async linkGoogle(token: string) {
+    if (!this.googleDialogOpen() || this.linkingGoogle() || !this.googlePassword) return;
+    this.linkingGoogle.set(true);
+    this.googleError.set('');
+    try {
+      await this.meSvc.linkGoogle(token, this.googlePassword);
+    } catch (error) {
+      if (error instanceof ApiError && error.raw === 'Bad credentials') {
+        this.googlePassword = '';
+        this.googleError.set('La contraseña de MercaCount no es correcta.');
+      } else {
+        this.googleError.set(error instanceof ApiError ? error.userMessage : S.common.generic);
+      }
+      return;
+    } finally {
+      this.linkingGoogle.set(false);
+    }
+    this.googleDialogOpen.set(false);
+  }
 
   protected async deleteAccount() {
     const alert = await this.alerts.create({
