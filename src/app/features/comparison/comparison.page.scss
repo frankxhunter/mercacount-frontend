@@ -1,0 +1,64 @@
+ion-back-button { --color: var(--mc-accent); text-transform: none; }
+ion-toolbar { padding-top: env(safe-area-inset-top); }
+ion-icon { flex: none; font-size: 17px; color: var(--mc-text-muted); }
+.mc-link { min-height: 44px; font-size: 14px; }
+.toolbar-btn { display: flex; padding-inline: 12px 16px; align-items: center; gap: 6px; }
+.toolbar-btn ion-icon { color: inherit; }
+.mc-page { padding-top: 6px; padding-bottom: calc(26px + env(safe-area-inset-bottom)); gap: 12px; font-variant-numeric: tabular-nums; }
+.grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.subtitle, .hint, small { color: var(--mc-text-muted); line-height: 1.4; overflow-wrap: anywhere; }
+.subtitle { margin-top: -7px; font-size: 14px; }
+.hint { font-size: 14px; margin: 0 2px; }
+.totals { padding: 18px 14px 2px; }
+.stores, .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.store { text-align: center; }
+.store + .store { border-left: 1px solid var(--mc-divider); }
+.store div { display: flex; align-items: center; gap: 6px; justify-content: center; font-weight: 700; font-size: 14px; }
+.store strong { display: block; font-size: clamp(20px, 6vw, 26px); margin-top: 6px; overflow-wrap: anywhere; }
+.good { color: var(--mc-positive); font-weight: 800; }
+.verdict { text-align: center; font-weight: 700; font-size: 15px; padding-block: 14px; }
+.mix { border-top: 1px solid var(--mc-divider); font-size: 14px; }
+summary, .spread, .summary-note, .row-toggle { display: flex; align-items: center; gap: 8px; }
+summary { min-height: 46px; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+.mix[open] ion-icon, .row-toggle[aria-expanded=true] ion-icon { transform: rotate(180deg); }
+.mix p { margin: 0 0 12px; line-height: 1.4; }
+.mix .spread { margin-bottom: 8px; }
+.summary-note, .spread { justify-content: space-between; flex-wrap: wrap; }
+.summary-note { margin: -6px 2px 2px; }
+.summary-note .mc-secondary { flex: 1; min-width: 130px; }
+.tabs { padding: 4px; background: var(--mc-surface); border-radius: 12px; }
+.tabs button, .row-toggle { background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.tabs button { font-size: 14px; min-height: 42px; padding: 4px; border-radius: 9px; color: var(--mc-text-muted); }
+.tabs button[aria-pressed=true] { background: var(--mc-segment-active); font-weight: 800; color: var(--mc-text); }
+.tabs b { margin-left: 4px; }
+.products { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+article { border-radius: 16px; background: var(--mc-surface); padding: 0 14px; }
+.marked { box-shadow: inset 0 0 0 2px var(--mc-accent); }
+.comparison { position: relative; padding: 15px 0 8px; isolation: isolate; }
+.controls { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.row-toggle { flex: 1; text-align: start; padding: 0; min-height: 44px; font-size: 14px; gap: 4px; }
+.row-toggle::after { content: ''; position: absolute; inset: 0; }
+.quick { position: relative; border-radius: 12px; padding: 0 14px; background: color-mix(in srgb, var(--mc-accent) 11%, transparent); }
+.store img { object-fit: contain; }
+strong, small { display: block; }
+small { font-size: 13px; margin-top: 3px; }
+.pending-row { padding-block: 14px 8px; }
+.pending-row .mc-link { text-align: left; }
+.details { border-top: 1px solid var(--mc-divider); padding-bottom: 4px; }
+.sticky { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 2; flex-shrink: 0; }
+.scroll { overflow-y: auto; max-height: 42dvh; }
+@media (max-width: 360px) {
+  article { padding: 0 10px; }
+  .quick { padding-inline: 9px; }
+  .store div, .tabs button, .row-toggle, .quick { font-size: 13px; }
+}
+ion-modal.change-dialog {
+  --width: min(94vw, 460px);
+  --height: fit-content;
+  --max-height: 92dvh;
+  --border-radius: 18px;
+  --background: var(--mc-surface);
+}
+.change-dialog .mc-sheet { overflow-y: auto; max-height: 92dvh; overflow-wrap: anywhere; padding: 18px 12px 12px; }
+.dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

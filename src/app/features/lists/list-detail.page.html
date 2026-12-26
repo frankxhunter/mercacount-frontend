@@ -34,6 +34,13 @@
           @if (active().length < activeAll().length) {
             <div class="mc-secondary">Total parcial · Faltan precios en {{ activeAll().length - active().length }} artículos.</div>
           }
+          @if (activeAll().length) {
+            <button type="button" class="mc-pill-button" (click)="compare()">
+              <img src="assets/stores/mercadona.png" height="22" width="22" alt="" />
+              <img src="assets/stores/lidl.svg" height="22" width="22" alt="" />
+              {{ s.comparison.title }}
+            </button>
+          }
           @if (searching()) {
             <input class="mc-input" type="search" [ngModel]="filter()" (ngModelChange)="filter.set($event)" name="filter" [placeholder]="t.searchPlaceholder" aria-label="Filtrar artículos" />
           }

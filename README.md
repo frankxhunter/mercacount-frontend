@@ -3,6 +3,14 @@
 Angular 22 + Ionic 9 + Capacitor 9 (standalone components y signals). Web, PWA y Android con una sola base de código.
 Plan de desarrollo: `docs/plan-frontend.md`. Referencia de la API del backend: `API.md` del repositorio del backend (ver `docs/backend/LEEME.md`).
 
+## Comparar precios
+
+En una lista con artículos activos pulsa «Comparar precios». Los totales incluyen únicamente los artículos de «Comparados». A la izquierda aparece el producto de tu lista y a la derecha la alternativa. «Sustituir» te permite revisar y confirmar ese cambio. Toca la tarjeta para ver el precio por medida, cambiar de alternativa o elegir «Seleccionar varios». Así puedes marcar más productos y confirmar los cambios juntos.
+
+En «Pendientes» elige un producto de la otra tienda desde el buscador con fotos. Desmarca «Recordar mi elección» para usar la alternativa solo en esta comparación. «Opciones» permite ajustar los criterios y filtrar. Antes de crear otra lista o sustituir líneas, comprueba los artículos que se incluirán y los que quedan fuera.
+
+Tras `npm run build:prod`, ejecuta `node --test tools/comparison-ui.test.mjs` con Playwright y Chromium. Se admiten las variables `PLAYWRIGHT_MODULE` y `CHROME_BIN` de la prueba MCP.
+
 ## Actualizaciones web y PWA
 
 El perfil y [version](https://www.mercacount.app/version) muestran la versión de package.json. Antes de publicar, ejecuta `npm version patch --no-git-tag-version` para correcciones, `minor` para nuevas funciones o `major` para cambios incompatibles. Incluye package.json y package-lock.json en el commit. Compila con `npm run build:prod`.

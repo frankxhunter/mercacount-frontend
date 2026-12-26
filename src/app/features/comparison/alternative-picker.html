@@ -1,0 +1,67 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <h2 class="mc-sheet-title">{{ t.choose }}</h2>
+    <ion-buttons slot="end"><button class="mc-link" [disabled]="busy()" (click)="cancel.emit()">{{ s.common.cancel }}</button></ion-buttons>
+  </ion-toolbar>
+  @let original = line().original;
+  <div class="top">
+    <div class="mc-row">
+      <mc-tile [src]="original.product.imageUrl" [name]="original.product.name" [store]="original.product.store" [size]="42" />
+      <div class="name">
+        <small>{{ t.original }} · {{ size(original) }}</small>
+        <strong>{{ original.product.name }}</strong>
+      </div>
+      <b>{{ original.totalCents | cents }}</b>
+    </div>
+    <mc-catalog-search #field [query]="query()" [hits]="hits()" [placeholder]="t.searchStore(label(store()))"
+      [label]="t.searchStore(label(store()))" (typed)="type($event)" [disabled]="busy()" />
+    <label class="remember">
+      <input type="checkbox" [checked]="remember()" (change)="remember.set(!remember())" [disabled]="busy()" />
+      {{ t.remember }}
+    </label>
+    @if (exact() && remember()) { <small>{{ t.exactHint }}</small> }
+    @if (error()) { <div class="mc-error-text" role="alert">{{ error() }}</div> }
+  </div>
+</ion-header>
+<ion-content>
+  <div class="results" (pointercancel)="$event.pointerType === 'touch' && field.blur()" [attr.aria-busy]="loading() || busy()">
+    @if (query().trim()) {
+      @if (hits().length) {
+        <div class="heading" role="status">{{ s.add.resultCount(total()) }} · {{ t.perPack }}</div>
+        @for (p of hits(); track p.id; let i = $index) {
+          @if (p.related && (!i || !hits()[i - 1].related)) { <h3 class="heading">{{ s.add.related }}</h3> }
+          <div class="choice">
+            <mc-tile [store]="p.store" [src]="p.imageUrl" [name]="p.name" />
+            <button type="button" class="pick" [disabled]="busy()" (click)="pick(p.id)">
+              <span class="name">{{ p.name }}<small>{{ label(p.store) }} · {{ p.packaging || '—' }}</small></span>
+              <b>{{ p.unitPriceCents | cents }}</b>
+            </button>
+          </div>
+        }
+      } @else if (!loading() && !failure()) { <mc-state [message]="t.noMatches" /> }
+      @if (loading()) { <mc-skeletons [count]="2" /> }
+      @else if (failure()) { <mc-state [message]="failure()" [actionLabel]="s.common.retry" (action)="search()" /> }
+      @else if (page * 20 < total()) { <button class="mc-link" (click)="search()">{{ t.more }}</button> }
+    } @else {
+      @if (line().match.alternatives.length) { <h3 class="heading">{{ t.suggestions }} · {{ label(store()) }}</h3> }
+      @for (offer of line().match.alternatives; track offer.product.id) {
+        @let p = offer.product;
+        <div class="choice" [class.chosen]="line().match.selected?.product?.id === p.id">
+          <mc-tile [store]="p.store" [src]="p.imageUrl" [name]="p.name" />
+          <button type="button" class="pick" [disabled]="busy()" (click)="pick(p.id)">
+            <span class="name">{{ p.name }}
+              <small>{{ size(offer) }}
+                @if (line().match.selected?.product?.id === p.id) { · <strong>{{ t.current }}</strong> }
+              </small>
+            </span>
+            <b>{{ offer.totalCents | cents }}</b>
+          </button>
+        </div>
+      } @empty { <p class="mc-secondary">{{ t.noSuggestion }}</p> }
+    }
+    <button class="mc-link-muted" [disabled]="busy()" (click)="pick(0)">{{ t.exclude }}</button>
+    @if (line().remembered) {
+      <button class="mc-link" [disabled]="busy()" (click)="pick(null)">{{ t.forget }}</button>
+    }
+  </div>
+</ion-content>

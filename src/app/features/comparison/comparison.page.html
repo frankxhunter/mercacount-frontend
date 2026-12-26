@@ -1,0 +1,205 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button [defaultHref]="'/lists/' + id()" text="Lista" icon="chevron-back" /></ion-buttons>
+    <ion-buttons slot="end">
+      <button class="mc-link toolbar-btn" [disabled]="busy()" (click)="settings.set(true)">
+        <ion-icon [icon]="settingsIcon" aria-hidden="true" />{{ t.options }}
+      </button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+<ion-content>
+  <div class="mc-page" [attr.aria-busy]="busy()">
+    <h1 class="mc-title-26">{{ t.title }}</h1>
+    @if (error() || stale()) {
+      <mc-state [message]="error() || t.changed" [actionLabel]="common.retry" (action)="load()" />
+    } @else if (report(); as r) {
+      @if (!r.lines.length) { <mc-state [message]="t.empty" /> }
+      @else {
+        <div class="subtitle">{{ r.name }} · {{ r.compared }} de {{ r.lines.length }} comparados</div>
+        @if (r.compared) {
+          <section class="mc-info-card totals" aria-live="polite">
+            <div class="stores">
+              @for (store of stores; track store.value) {
+                @let total = store.value === 'lidl' ? r.lidlCents : r.mercadonaCents;
+                <div class="store">
+                  <div><img [src]="store.logo" width="24" height="24" alt="" />{{ store.label }}</div>
+                  <strong [class.good]="total < (store.value === 'lidl' ? r.mercadonaCents : r.lidlCents)">{{ total | cents }}</strong>
+                </div>
+              }
+            </div>
+            <div class="verdict">
+              @if (storeDifference()) {
+                {{ r.lidlCents < r.mercadonaCents ? 'Lidl' : 'Mercadona' }} cuesta {{ storeDifference() | cents }} menos
+              } @else { {{ t.tie }} }
+            </div>
+            <details class="mix">
+              <summary>
+                <span class="grow">{{ split().length > 1 ? t.combined : t.bestPrice }}</span><b>{{ r.optimizedCents | cents }}</b>
+                <ion-icon name="chevron-down" aria-hidden="true" />
+              </summary>
+              <p>{{ t.optimizedHint }}</p>
+              @for (part of split(); track part[0]) {
+                <div class="spread"><span>{{ label(part[0]) }}</span><b>{{ part[1] | cents }}</b></div>
+              }
+              @if (r.originalCents > r.optimizedCents) {
+                <p class="good">Ahorrarías {{ r.originalCents - r.optimizedCents | cents }} ({{ percent(r.originalCents - r.optimizedCents, r.originalCents) }}) frente a tu selección.</p>
+              } @else { <p>Tu selección ya tiene el precio más bajo.</p> }
+            </details>
+          </section>
+          <div class="summary-note">
+            <div class="mc-secondary">{{ t.estimates }}<br />Lidl · {{ r.lidlStore }}</div>
+            <button class="mc-link" [disabled]="busy()" (click)="action.set(null); showActions.set(true)">{{ t.create }}</button>
+          </div>
+        } @else { <p>{{ t.noPrice }}</p> }
+        <div class="tabs" role="group" aria-label="Productos de la lista">
+          <button [attr.aria-pressed]="!pending()" (click)="showPending(false)">{{ t.compared }} <b>{{ r.compared }}</b></button>
+          <button [attr.aria-pressed]="pending()" (click)="showPending(true)">{{ t.pendingTab }} <b>{{ r.lines.length - r.compared }}</b></button>
+        </div>
+        @if (filter() !== 'all') {
+          <button class="mc-link active-filter" (click)="filter.set('all')">{{ filterLabel() }} ×</button>
+        }
+        @if (rows().length) {
+          <p class="hint">{{ pending() ? t.pendingHint : t.compareHint }}</p>
+        }
+        <div class="products">
+          @for (line of rows(); track line.itemId) {
+            @let original = line.original;
+            @let alt = line.match.selected;
+            @let open = expanded() === line.itemId;
+            @let marked = selected().includes(line.itemId);
+            <article [class.marked]="marked">
+              @if (alt) {
+                <div class="comparison">
+                  <mc-offer-pair [original]="original" [alternative]="alt" [details]="open" />
+                  <div class="controls">
+                    <button class="row-toggle" [attr.aria-expanded]="open" (click)="expanded.set(open ? null : line.itemId)">
+                      <span class="mc-visually-hidden">Detalles de {{ original.product.name }} y {{ alt.product.name }}</span>
+                      @if (cheaper(line); as best) {
+                        <span [class.good]="best === alt">{{ best === alt ? 'Ahorras' : 'Cuesta' }} {{ difference(line) | cents }}{{ best === alt ? '' : ' más' }}</span>
+                      } @else { <span>Mismo precio</span> }
+                      <ion-icon name="chevron-down" aria-hidden="true" />
+                    </button>
+                    @if (selected().length) {
+                      <button class="mc-link quick" [attr.aria-pressed]="marked" [attr.aria-label]="'Seleccionar ' + original.product.name" [disabled]="busy()" (click)="toggle(line.itemId)">
+                        {{ marked ? '✓ Seleccionado' : 'Seleccionar' }}
+                      </button>
+                    } @else {
+                      <button class="mc-link quick" [disabled]="busy()" (click)="singleChange.set(line)"
+                        [attr.aria-label]="t.selection + ' ' + original.product.name + ' por ' + alt.product.name">{{ t.selection }}</button>
+                    }
+                  </div>
+                </div>
+                @if (open) {
+                  <div class="details">
+                    <div class="spread">
+                      <small>{{ t.status[line.match.status] }}{{ line.remembered ? ' · Guardado' : '' }}</small>
+                      <button class="mc-link" [disabled]="busy()" (click)="edit(line)">{{ t.change }} alternativa</button>
+                    </div>
+                    @if (!selected().length) {
+                      <button class="mc-link" [disabled]="busy()" (click)="toggle(line.itemId)">{{ t.selectSeveral }}</button>
+                    }
+                  </div>
+                }
+              } @else {
+                <div class="mc-row">
+                  <mc-tile [store]="original.product.store" [src]="original.product.imageUrl" [name]="original.product.name" [size]="44" />
+                  <div class="grow pending-row">
+                    <strong>{{ original.product.name }}</strong>
+                    <small>{{ t.status[line.match.status] }}</small>
+                    @if (line.match.status !== 'unknownSize' && line.match.status !== 'unavailable') {
+                      <button class="mc-link" [disabled]="busy()" (click)="edit(line)">{{ t.choose }} en {{ label(opposite(line)) }}</button>
+                    }
+                  </div>
+                </div>
+              }
+            </article>
+          } @empty { <mc-state [message]="t.noResults" /> }
+        </div>
+        @if (selected().length) {
+          <button class="mc-btn-primary sticky" [disabled]="busy()" (click)="action.set('replace'); showActions.set(true)">
+            {{ t.replace }} ({{ selected().length }})
+          </button>
+        }
+      }
+    } @else { <mc-skeletons [count]="4" /> }
+  </div>
+</ion-content>
+
+<ion-modal [isOpen]="!!editing()" [attr.aria-label]="t.choose" (didDismiss)="editing.set(null)">
+  <ng-template>
+    @if (editing(); as line) {
+      <mc-alternative-picker class="ion-page" [line]="line" [store]="opposite(line)" [exact]="options.policy === 'exact'"
+        [busy]="busy() || stale()" [error]="stale() ? t.changed : sheetError()" (clearError)="sheetError.set('')"
+        (picked)="choose(line, $event)" (cancel)="editing.set(null)" />
+    }
+  </ng-template>
+</ion-modal>
+
+<mc-sheet [open]="settings()" (closed)="settings.set(false)">
+  <h2 class="mc-sheet-title">{{ t.options }}</h2>
+  <label class="mc-field">
+    <span>{{ t.policy }}</span>
+    <select class="mc-input" [value]="options.policy" (change)="changePolicy($any($event.target).value)" [disabled]="busy()">
+      <option value="standard">{{ t.standard }}</option>
+      <option value="exact">{{ t.exact }}</option>
+      <option value="cheapest">{{ t.cheapest }}</option>
+    </select>
+  </label>
+  <div class="mc-secondary">{{ t.criteriaHint }}</div>
+  <label class="mc-field">
+    <span>{{ t.filter }}</span>
+    <select class="mc-input" [value]="filter()" (change)="setFilter($any($event.target).value)">
+      @for (f of filters; track f[0]) { <option [value]="f[0]">{{ f[1] }}</option> }
+    </select>
+  </label>
+  <button class="mc-btn-outline" (click)="settings.set(false); load()">{{ t.update }}</button>
+  <button class="mc-link" (click)="settings.set(false)">{{ common.close }}</button>
+</mc-sheet>
+<ion-modal class="change-dialog" [isOpen]="!!singleChange()" [attr.aria-label]="t.replaceOne" (didDismiss)="singleChange.set(null)">
+  <ng-template>
+    @let single = singleChange();
+    @let current = report();
+    @if (current && single && single.match.selected) {
+      <div class="mc-sheet">
+        <h2 class="mc-sheet-title">{{ t.replaceOne }}</h2>
+        <mc-offer-pair [original]="single.original" [alternative]="single.match.selected" [details]="true" />
+        <div class="mc-secondary">Solo cambiará este artículo de «{{ current.name }}». Se habilitarán ambas tiendas si hace falta.</div>
+        @if (stale()) { <div role="alert">{{ t.changed }}</div> }
+        <div class="dialog-actions">
+          <button class="mc-link" [disabled]="busy()" (click)="singleChange.set(null)">{{ common.cancel }}</button>
+          <button class="mc-btn-primary" [disabled]="busy() || stale()" (click)="apply(current, 'replace', [single.itemId])">{{ t.confirm }}</button>
+        </div>
+      </div>
+    }
+  </ng-template>
+</ion-modal>
+<mc-sheet [open]="showActions()" [initial]="1" (closed)="showActions.set(false)">
+  @if (report(); as r) {
+    @if (action(); as mode) {
+      <h2 class="mc-sheet-title">{{ mode === 'replace' ? t.replace : mode === 'optimized' ? t.optimized : t.create + ' · ' + label(mode) }}</h2>
+      @if (mode === 'replace') {
+        <div>{{ planned().length === 1 ? 'Se modificará 1 artículo' : 'Se modificarán ' + planned().length + ' artículos' }} de la lista original. Se habilitarán ambas tiendas si hace falta.</div>
+      } @else {
+        <div>Nueva lista con los mismos miembros ({{ r.memberCount }}), repartos y recurrencias de los artículos activos.</div>
+        @if (planned().length < r.lines.length) { <b>{{ r.lines.length - planned().length === 1 ? 'Se omite 1 artículo' : 'Se omiten ' + (r.lines.length - planned().length) + ' artículos' }} sin equivalente o sin precio vigente.</b> }
+        @if (mode === 'optimized' && r.compared < planned().length) { <b>Los artículos pendientes se mantienen en su tienda original.</b> }
+      }
+      <div class="scroll">
+        @for (offer of planned(); track $index) {
+          <p>{{ offer.quantity }} × {{ offer.product.name }} · {{ label(offer.product.store) }} · {{ offer.totalCents | cents }}</p>
+        }
+      </div>
+      <b>{{ mode === 'replace' ? 'Artículos seleccionados' : 'Total de la nueva lista' }} · {{ plannedCents() | cents }}</b>
+      @if (stale()) { <div role="alert">{{ t.changed }}</div> }
+      <button class="mc-btn-primary" [disabled]="busy() || stale() || !planned().length" (click)="apply(r, mode, mode === 'replace' ? selected() : [])">{{ t.confirm }}</button>
+    } @else {
+      <h2 class="mc-sheet-title">{{ t.create }}</h2>
+      <div class="mc-secondary">{{ t.sameList }}</div>
+      <button class="mc-btn-primary" (click)="action.set('optimized')">{{ t.optimized }}</button>
+      <button class="mc-btn-outline" (click)="action.set('lidl')">Solo Lidl</button>
+      <button class="mc-btn-outline" (click)="action.set('mercadona')">Solo Mercadona</button>
+    }
+    <button class="mc-link" (click)="showActions.set(false)">{{ common.cancel }}</button>
+  }
+</mc-sheet>

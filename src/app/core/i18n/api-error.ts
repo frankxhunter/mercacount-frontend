@@ -19,6 +19,8 @@ export class ApiError extends Error {
 
 // Mensajes de API.md (texto plano en inglés) → español. Los nombres exactos pueden variar un poco: se compara por fragmento.
 const KNOWN: { match: RegExp; kind: ApiErrorKind; message: string }[] = [
+  { match: /Comparison changed/i, kind: 'conflict', message: S.comparison.changed },
+  { match: /Incompatible alternative/i, kind: 'validation', message: S.comparison.incompatible },
   { match: /^GOOGLE_LINK_REQUIRED$/, kind: 'forbidden', message: 'Entra con tu contraseña de MercaCount y vincula Google desde Perfil. Si aún no has confirmado tu correo, confírmalo primero.' },
   { match: /^GOOGLE_EMAIL_CONFIRMATION_REQUIRED$/, kind: 'forbidden', message: 'Crea primero una cuenta con ese correo, confírmalo y vincula Google desde Perfil.' },
   { match: /^GOOGLE_EMAIL_MISMATCH$/, kind: 'forbidden', message: 'Elige una cuenta de Google con el mismo correo que tu cuenta de MercaCount.' },

@@ -22,6 +22,7 @@ export const routes: Routes = [
   { path: 'lists/:id/invite', canActivate: [authGuard], loadComponent: () => import('./features/lists/invite.page').then((m) => m.InvitePage) },
   { path: 'lists/:id/members', canActivate: [authGuard], loadComponent: () => import('./features/members/members.page').then((m) => m.MembersPage) },
   { path: 'lists/:id/add', canActivate: [authGuard], loadComponent: () => import('./features/catalog/add-product.page').then((m) => m.AddProductPage) },
+  { path: 'lists/:id/comparison', canActivate: [authGuard], loadComponent: () => import('./features/comparison/comparison.page').then(m => m.ComparisonPage) },
   { path: 'lists/:id/checkout', canActivate: [authGuard], loadComponent: () => import('./features/checkout/checkout.page').then((m) => m.CheckoutPage) },
   { path: 'lists/:id', canActivate: [authGuard], loadComponent: () => import('./features/lists/list-detail.page').then((m) => m.ListDetailPage) },
 

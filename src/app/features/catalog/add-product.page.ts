@@ -1,11 +1,12 @@
+import { CatalogSearchField } from './catalog-search-field';
 import { stores, storeLabel, lidlNotice } from '../../core/models/stores';
-import { Component, ElementRef, OnDestroy, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner, IonToolbar } from '@ionic/angular';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { ItemsApi } from '../../core/api/items.api';
 import { ListsApi } from '../../core/api/lists.api';
-import { arrowUndoOutline, star } from 'ionicons/icons';
+import { star } from 'ionicons/icons';
 import { ApiError } from '../../core/i18n/api-error';
 import { S } from '../../core/i18n/strings';
 import { NewItem, Product, SearchResult } from '../../core/models';
@@ -21,7 +22,7 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
 /** Añadir producto (artboard Buscar), ruta /lists/:id/add. */
 @Component({
   selector: 'mc-add-product-page',
-  imports: [FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner,
+  imports: [CatalogSearchField, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner,
     McHelp, McSegment, McCardRow, McTile, McSkeletons, McState, McSheet, ItemSheet, CentsPipe],
   template: `<ion-header><ion-toolbar style="--background:var(--mc-bg);padding-top:env(safe-area-inset-top)">
       <ion-buttons slot="start"><ion-back-button [defaultHref]="'/lists/' + id()" text="Lista" icon="chevron-back" style="--color:var(--mc-accent);font-weight:700;text-transform:none"></ion-back-button></ion-buttons>
@@ -38,24 +39,8 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
             @else { {{ lidlNotice }} }
           </div>
         }
-        <div class="search-box">
-          <div class="search">
-            <ion-icon class="search-icon" name="search-outline" aria-hidden="true"></ion-icon>
-            <input #searchInput class="mc-input" type="search" autocomplete="off" [value]="q()" (input)="onType(searchInput.value)" name="q" [placeholder]="t.search" aria-label="Buscar en el catálogo" [disabled]="!store() || needsPostal()" />
-            @if (q()) {
-              <button type="button" class="search-clear" aria-label="Limpiar búsqueda" (click)="clearSearch(); searchInput.focus()">
-                <ion-icon name="close-circle-outline" aria-hidden="true"></ion-icon>
-              </button>
-            }
-          </div>
-          @if (completion(); as suggestion) {
-            <button type="button" class="completion" (click)="onType(suggestion); searchInput.focus()">
-              <ion-icon [icon]="completeIcon" aria-hidden="true"></ion-icon>
-              <span>{{ t.completions }}</span>
-              <strong>{{ suggestion }}</strong>
-            </button>
-          }
-        </div>
+        <mc-catalog-search #searchInput [query]="q()" [hits]="view() === 'results' ? results() : []"
+          [disabled]="!store() || needsPostal()" (typed)="onType($event)" />
 
         @switch (view()) {
           @case ('idle') {
@@ -106,27 +91,13 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
       @if (postalError()) { <div class="mc-error-text" role="alert">{{ postalError() }}</div> }
       <button type="button" class="mc-btn-primary" [disabled]="postal().length !== 5 || savingPostal()" (click)="savePostal()">{{ t.postalSave }}</button>
     </mc-sheet>`,
-  styles: `.search{position:relative;display:flex;align-items:center}
-    .search-box{background:var(--mc-surface);border-radius:14px;box-shadow:inset 0 0 0 1px var(--mc-divider)}
-    .search-box:focus-within{box-shadow:inset 0 0 0 2px var(--mc-accent)}
-    .search .mc-input{padding-inline:44px;min-width:0;background:transparent;border:0;outline:none;font-size:16px}
-    .search-box:focus-within .search-icon{color:var(--mc-accent)}
-    .completion{display:flex;align-items:center;text-align:start;gap:8px;min-height:44px;
-      width:calc(100% - 24px);margin-inline:12px;padding:8px 2px;border-top:1px solid var(--mc-divider);
-      background:transparent;font:inherit;font-size:14px;color:var(--mc-text-muted);cursor:pointer}
-    .completion ion-icon{flex:none;color:var(--mc-accent);font-size:18px}
-    .completion strong{color:var(--mc-text);overflow-wrap:anywhere}
-    .completion:focus-visible{outline-offset:-3px;border-radius:8px}
-    .result-count{display:flex;align-items:center;gap:12px;margin:4px 0 0;color:var(--mc-text-muted);font-size:14px;font-weight:600}
+  styles: `.result-count{display:flex;align-items:center;gap:12px;margin:4px 0 0;color:var(--mc-text-muted);font-size:14px;font-weight:600}
     .result-count::after{content:"";flex:1;height:1px;background:var(--mc-divider)}
     .product-name{line-height:1.35;overflow-wrap:anywhere;text-wrap:pretty}
     .price{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:16px}
     .favorite{color:var(--mc-accent);font-size:14px}
-    @media (hover:hover){mc-card-row:hover{background:var(--mc-surface-2)}.completion:hover strong{color:var(--mc-accent)}}
-    @media (max-width:400px){mc-card-row{gap:10px;padding:12px 10px}.price{font-size:15px}}
-    .search .mc-input::-webkit-search-cancel-button{display:none}
-    .search-icon{position:absolute;inset-inline-start:14px;color:var(--mc-text-muted);font-size:18px;pointer-events:none}
-    .search-clear{position:absolute;inset-inline-end:0;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--mc-text-muted);font-size:20px;cursor:pointer}`,
+    @media (hover:hover){mc-card-row:hover{background:var(--mc-surface-2)}}
+    @media (max-width:400px){mc-card-row{gap:10px;padding:12px 10px}.price{font-size:15px}}`,
 })
 export class AddProductPage implements OnInit, OnDestroy {
   protected readonly t = S.add;
@@ -139,24 +110,11 @@ export class AddProductPage implements OnInit, OnDestroy {
   private readonly toast = inject(Toast);
 
   id = input.required<string>();
-  private readonly searchField = viewChild.required<ElementRef<HTMLInputElement>>('searchInput');
+  private readonly searchField = viewChild.required(CatalogSearchField);
   private readonly content = viewChild(IonContent);
   readonly showSuggestions = signal(false);
   q = signal(''); view = signal<View>('idle'); error = signal('');
   results = signal<SearchResult[]>([]); total = signal(0); page = 0;
-  protected readonly completeIcon = arrowUndoOutline;
-  readonly completion = computed(() => {
-    const query = this.q().trim();
-    if (this.view() !== 'results' || !/^[\p{L}]{2,}$/u.test(query)) return '';
-    const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-    const prefix = fold(query);
-    for (const product of this.results()) {
-      if (product.related) continue;
-      const word = product.name.match(/^[\p{L}]+/u)?.[0];
-      if (word && fold(word).startsWith(prefix)) return fold(word) === prefix ? '' : word;
-    }
-    return '';
-  });
   members = signal<MemberView[]>([]);
   picked = signal<Product | null>(null);
   needsPostal = signal(false); postalSheet = signal(false); postal = signal(''); postalError = signal(''); savingPostal = signal(false);
@@ -204,8 +162,7 @@ export class AddProductPage implements OnInit, OnDestroy {
   digits(v: string) { return (v ?? '').replace(/\D/g, '').slice(0, 5); }
 
   clearSearch() {
-    this.searchField().nativeElement.value = '';
-    this.onType('');
+    this.searchField().clear();
   }
 
   onType(v: string) {

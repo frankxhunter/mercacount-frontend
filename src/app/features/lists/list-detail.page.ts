@@ -240,6 +240,7 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
 
   // ----- artículos -----
   add() { this.router.navigate(['/lists', this.id(), 'add']); }
+  compare() { this.router.navigate(['/lists', this.id(), 'comparison']); }
   checkout() { this.router.navigate(['/lists', this.id(), 'checkout']); }
 
   async saveEdit(n: NewItem) {
