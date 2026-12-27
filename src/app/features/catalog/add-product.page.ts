@@ -1,6 +1,5 @@
 import { RealtimeService } from '../../core/realtime/realtime.service';
 import { ShoppingZone } from '../../core/models';
-import { BranchPicker } from './branch-picker';
 import { CatalogSearchField } from './catalog-search-field';
 import { stores, storeLabel } from '../../core/models/stores';
 import { Component, OnDestroy, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
@@ -25,7 +24,7 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
 /** Añadir producto (artboard Buscar), ruta /lists/:id/add. */
 @Component({
   selector: 'mc-add-product-page',
-  imports: [BranchPicker, CatalogSearchField, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner,
+  imports: [CatalogSearchField, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner,
     McHelp, McSegment, McCardRow, McTile, McSkeletons, McState, McSheet, ItemSheet, CentsPipe],
   template: `<ion-header><ion-toolbar style="--background:var(--mc-bg);padding-top:env(safe-area-inset-top)">
       <ion-buttons slot="start"><ion-back-button [defaultHref]="'/lists/' + id()" text="Lista" icon="chevron-back" style="--color:var(--mc-accent);font-weight:700;text-transform:none"></ion-back-button></ion-buttons>
@@ -33,18 +32,11 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
     <ion-content>
       <div class="mc-page" style="padding-top:8px">
         <h1 class="mc-title-24">{{ t.title }}<mc-help topic="search" (tryExample)="onType($event)" /></h1>
-        @if (zone(); as area) {
-          <div class="mc-secondary">Zona de esta lista · {{ area.postalCode }}</div>
+        @if (store()) {
+          <div class="mc-secondary">{{ storeLabel(store()) }}@if (zone(); as area) { · {{ area.postalCode }} }@if (lidlStore()) { · Lidl: {{ lidlStore() }} }</div>
         }
         @if (selection() === 'both') {
           <mc-segment [options]="stores" [value]="store()" (valueChange)="filterStore($event)" ariaLabel="Filtrar por tienda" />
-        }
-        @if (store() && store() !== 'lidl') {
-          <mc-branch-picker [zone]="zone()" (picked)="saveZone($event)" [attr.inert]="savingPostal() ? '' : null" store="mercadona" (changed)="filterStore(store())" />
-        }
-        @if (store() && store() !== 'mercadona') {
-          <mc-branch-picker [zone]="zone()" (picked)="saveZone($event)" [attr.inert]="savingPostal() ? '' : null" store="lidl" [label]="lidlStore()" (changed)="lidlStore.set(null); filterStore(store())" />
-          <div class="mc-secondary">Precios y disponibilidad de la última consulta</div>
         }
         <mc-catalog-search #searchInput [query]="q()" [hits]="view() === 'results' ? results() : []"
           [disabled]="!store() || needsPostal()" (typed)="onType($event)" />
@@ -180,7 +172,6 @@ export class AddProductPage implements OnInit, OnDestroy {
       });
       this.zone.set(list.zone ?? null);
       this.selection.set(list.defaultStore);
-
       this.members.set(toMemberViews(members));
       this.filterStore(list.defaultStore);
     } catch (e) { this.view.set('error'); this.error.set(e instanceof ApiError ? e.userMessage : S.common.generic); }
@@ -210,7 +201,7 @@ export class AddProductPage implements OnInit, OnDestroy {
     try {
       let res = await this.catalog.search(q, this.page, 20, this.store(), suggestions, Number(this.id()));
       if (seq !== this.seq) return;
-      if (suggestions && reset && !res.items.length && this.store() === 'lidl') {
+      if (suggestions && reset && !res.items.length) {
         suggestions = false;
         res = await this.catalog.search('', 0, 20, this.store(), false, Number(this.id()));
       }
@@ -256,17 +247,6 @@ export class AddProductPage implements OnInit, OnDestroy {
       this.picked.set(null);
       this.toast.show(S.add.added(n.product.name));
     } catch (e) { this.toast.show(e instanceof ApiError ? e.userMessage : S.common.generic); }
-  }
-
-  async saveZone(zone: ShoppingZone) {
-    this.savingPostal.set(true);
-    try {
-      const list = await this.lists.changeStore(Number(this.id()), undefined, zone);
-      this.zone.set(list.zone ?? null);
-      this.lidlStore.set(null);
-      this.filterStore(this.store());
-    } catch (e) { this.toast.show(e instanceof ApiError ? e.userMessage : S.common.generic); }
-    finally { this.savingPostal.set(false); }
   }
 
   async savePostal() {
