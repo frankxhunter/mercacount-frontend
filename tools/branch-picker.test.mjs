@@ -16,7 +16,7 @@ for (const width of [320, 1280]) test('tiendas a ' + width, async t => {
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width, height: 812 }, serviceWorkers: 'block' });
   page.setDefaultTimeout(7500);
-  const errors = [], writes = [];
+  const errors = [], writes = [], listWrites = [];
   page.on('pageerror', e => errors.push(e.message));
   const me = { id: 1, email: 'demo@example.test', displayName: 'Demo', postalCode: '08204' };
   const list = { id: 9, name: 'Compra semanal', defaultStore: 'both', createdBy: 1, memberCount: 1 };
@@ -51,10 +51,16 @@ for (const width of [320, 1280]) test('tiendas a ' + width, async t => {
       ] });
     }
     if (pathname.endsWith('/catalog/search')) {
-      searches.push(new URL(req.url()).searchParams.get('q'));
+      const params = new URL(req.url()).searchParams;
+      searches.push({ q: params.get('q'), store: params.get('store') });
       return send({ items: [], total: 0, lidlStore: me.lidlStoreCode ? 'Sabadell-Can Feu' : 'Cuenca (referencia)' });
     }
     if (pathname.endsWith('/members')) return send([{ ...me, userId: 1 }]);
+    if (pathname.endsWith('/lists/9') && req.method() === 'PATCH') {
+      listWrites.push(req.postDataJSON());
+      Object.assign(list, req.postDataJSON());
+      return send(list);
+    }
     if (pathname.endsWith('/lists/9')) return send(list);
     return send([]);
   });
@@ -64,11 +70,30 @@ for (const width of [320, 1280]) test('tiendas a ' + width, async t => {
   await page.locator('#login-password').press('Enter');
   await page.waitForURL(origin + '/lists');
   await page.goto(origin + "/lists/9/add");
-  const picker = page.locator('mc-branch-picker[store="lidl"]');
-  const mercadona = page.locator('mc-branch-picker[store="mercadona"]');
+  assert.equal(await page.locator('mc-branch-picker').count(), 0);
+  assert.equal(await page.locator('mc-segment').count(), 1);
+  await Promise.all([
+    page.waitForResponse(r => r.url().includes('/catalog/search') && new URL(r.url()).searchParams.get('q') === 'ajo troceado'),
+    page.locator('mc-catalog-search input').fill('ajo troceado'),
+  ]);
+  await page.getByText('Mercadona y Lidl', { exact: false }).waitFor();
+  assert.deepEqual(searches.at(-1), { q: 'ajo troceado', store: 'both' });
+  await Promise.all([
+    page.waitForResponse(r => r.url().includes('/catalog/search') && new URL(r.url()).searchParams.get('store') === 'lidl'),
+    page.locator('mc-segment').getByText('Lidl', { exact: true }).click(),
+  ]);
+  assert.deepEqual(searches.at(-1), { q: 'ajo troceado', store: 'lidl' });
+  assert.equal(await page.locator('mc-branch-picker').count(), 0);
+  assert.deepEqual(listWrites, []);
+  await page.goto(origin + '/lists/9');
+  await page.locator('.mc-link', { hasText: 'Mercadona y Lidl' }).click();
+  const fields = page.locator('.zone-fields');
+  await fields.waitFor();
+  await fields.getByRole('button', { name: 'Personalizar tiendas' }).click();
+  const picker = fields.locator('mc-branch-picker[store="lidl"]');
+  const mercadona = fields.locator('mc-branch-picker[store="mercadona"]');
   await mercadona.getByText('Carrer de Josep Comas', { exact: false }).waitFor();
   await picker.getByText('Cuenca (referencia)').waitFor();
-  await page.locator('mc-catalog-search input').fill('ajo troceado');
   await picker.locator('.toggle').click();
   assert.match(await picker.locator('.options button').first().innerText(), /Can Feu/);
   await picker.locator('input').fill('comerc');
@@ -76,20 +101,33 @@ for (const width of [320, 1280]) test('tiendas a ' + width, async t => {
   await picker.locator('input').fill('08205');
   await picker.locator('.options button').click();
   await picker.locator('.toggle').getByText('Sabadell-Can Feu').waitFor();
-  assert.equal(searches.at(-1), 'ajo troceado');
   await mercadona.locator('.toggle').click();
   await mercadona.getByText('Centre Comercial Via Sabadell').click();
   await mercadona.locator('.toggle').getByText('Centre Comercial Via Sabadell').waitFor();
-  assert.equal(await page.locator('mc-catalog-search input').inputValue(), 'ajo troceado');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await fields.waitFor({ state: 'hidden' });
+  assert.deepEqual(listWrites, [{ defaultStore: 'both', zone: { postalCode: '08204', lidlStoreCode: 'ES0243', mercadonaStoreCode: 'n6760370750' } }]);
+  await page.goto(origin + "/lists/9/add");
+  assert.equal(await page.locator('mc-branch-picker').count(), 0);
+  assert.equal(await page.locator('mc-segment').count(), 1);
+  await page.getByText('Mercadona y Lidl · 08204', { exact: false }).waitFor();
   await page.goto(origin + '/profile');
-  await mercadona.locator('.toggle').getByText('Centre Comercial Via Sabadell').click();
-  await mercadona.locator('.auto').click();
-  await mercadona.getByText('Carrer de Josep Comas, 131').waitFor();
+  const profileLidl = page.locator('mc-branch-picker[store="lidl"]');
+  const profileMercadona = page.locator('mc-branch-picker[store="mercadona"]');
+  await profileMercadona.locator('.toggle').click();
+  await profileMercadona.getByText('Centre Comercial Via Sabadell').click();
+  await profileMercadona.locator('.toggle').getByText('Centre Comercial Via Sabadell').waitFor();
+  await profileMercadona.locator('.toggle').click();
+  await profileMercadona.locator('.auto').click();
+  await profileMercadona.getByText('Carrer de Josep Comas, 131').waitFor();
   assert.ok(await page.locator('mc-branch-picker').first().evaluate(el => el.scrollWidth <= el.clientWidth));
-  await picker.locator('.toggle').getByText('Sabadell-Can Feu').click();
+  await profileLidl.locator('.toggle').click();
+  await profileLidl.getByText('Sabadell-Can Feu').click();
+  await profileLidl.locator('.toggle').getByText('Sabadell-Can Feu').waitFor();
   assert.equal(await page.locator('#pc').inputValue(), '08204');
-  await picker.locator('.auto').click();
-  await picker.getByText('Cuenca (referencia)').waitFor();
-  assert.deepEqual(writes, [{ lidlStoreCode: 'ES0243' }, { mercadonaStoreCode: 'n6760370750' }, { mercadonaStoreCode: '' }, { lidlStoreCode: '' }]);
+  await profileLidl.locator('.toggle').click();
+  await profileLidl.locator('.auto').click();
+  await profileLidl.getByText('Cuenca (referencia)').waitFor();
+  assert.deepEqual(writes, [{ mercadonaStoreCode: 'n6760370750' }, { mercadonaStoreCode: '' }, { lidlStoreCode: 'ES0243' }, { lidlStoreCode: '' }]);
   assert.deepEqual(errors, []);
 });
