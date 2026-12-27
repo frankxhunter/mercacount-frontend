@@ -1,8 +1,8 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, isDevMode, provideAppInitializer, provideBrowserGlobalErrorListeners, inject } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouteReuseStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
-import { provideIonicAngular } from '@ionic/angular';
+import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
 import { Capacitor } from '@capacitor/core';
 import { routes } from './app.routes';
 import { AuthService } from './core/auth/auth.service';
@@ -14,6 +14,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideIonicAngular({ mode: 'md', rippleEffect: false }),
+    { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideRouter(routes, withComponentInputBinding()),
     // Orden: authInterceptor (externo, renueva el token) → errorInterceptor (interno, traduce el texto plano).
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
