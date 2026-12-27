@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, Subject } from 'rxjs';
 import { apiUrl } from '../config';
-import { Invitation, Member, ShoppingList } from '../models';
+import { Invitation, Member, ShoppingList, ShoppingZone } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class ListsApi {
@@ -13,8 +13,8 @@ export class ListsApi {
 
   list() { return firstValueFrom(this.http.get<ShoppingList[]>(apiUrl('/lists'))); }
   get(id: number) { return firstValueFrom(this.http.get<ShoppingList>(apiUrl(`/lists/${id}`))); }
-  create(name: string, defaultStore = 'mercadona', emoji?: string) {
-    return firstValueFrom(this.http.post<ShoppingList>(apiUrl('/lists'), { name, defaultStore, emoji }));
+  create(name: string, defaultStore = 'mercadona', emoji?: string, zone?: ShoppingZone | null) {
+    return firstValueFrom(this.http.post<ShoppingList>(apiUrl('/lists'), { name, defaultStore, emoji, zone: zone ?? undefined }));
   }
 
   suggestEmoji(name: string) {
@@ -33,8 +33,8 @@ export class ListsApi {
     return list;
   }
 
-  changeStore(id: number, defaultStore: string) {
-    return firstValueFrom(this.http.patch<ShoppingList>(apiUrl(`/lists/${id}`), { defaultStore }));
+  changeStore(id: number, defaultStore?: string, zone?: ShoppingZone | null) {
+    return firstValueFrom(this.http.patch<ShoppingList>(apiUrl(`/lists/${id}`), { defaultStore, zone: zone === null ? { postalCode: '' } : zone }));
   }
   rename(id: number, name: string) { return firstValueFrom(this.http.patch<ShoppingList>(apiUrl(`/lists/${id}`), { name })); }
   remove(id: number) { return firstValueFrom(this.http.delete<void>(apiUrl(`/lists/${id}`))); }

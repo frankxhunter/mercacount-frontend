@@ -1,3 +1,6 @@
+import { ListZone, validZone } from './list-zone';
+import { ShoppingZone } from '../../core/models';
+import { MeService } from '../../core/services/me.service';
 import { ListEmojiPicker } from './list-emoji-picker';
 import { StoreSelector } from './store-selector';
 import { Component, computed, effect, inject, signal } from '@angular/core';
@@ -12,7 +15,7 @@ import { McTile } from '../../shared/components';
 
 @Component({
   selector: 'mc-new-list-page',
-  imports: [IonContent, FormsModule, RouterLink, McTile, StoreSelector, ListEmojiPicker],
+  imports: [IonContent, FormsModule, RouterLink, McTile, StoreSelector, ListEmojiPicker, ListZone],
   styles: `
     .emoji-button { display: inline-flex; flex: none; padding: 0; background: transparent; border-radius: 12px; cursor: pointer; }
   `,
@@ -33,9 +36,10 @@ import { McTile } from '../../shared/components';
       <mc-list-emoji-picker [(open)]="emojiOpen" [value]="visibleEmoji()"
         (confirmed)="chosenEmoji.set($event); emojiOpen.set(false)" />
       <mc-store-selector [(value)]="store" />
+      <mc-list-zone [store]="store()" [(zone)]="zone" />
       @if (error()) { <div class="mc-error-text" role="alert">{{ error() }}</div> }
       <div class="mc-spacer"></div>
-      <button type="button" class="mc-btn-primary" [disabled]="!name().trim() || !store() || busy()" (click)="create()">{{ t.create }}</button>
+      <button type="button" class="mc-btn-primary" [disabled]="!name().trim() || !store() || !valid() || busy()" (click)="create()">{{ t.create }}</button>
     </div>
   </ion-content>`,
 })
@@ -45,6 +49,8 @@ export class NewListPage {
   private readonly suggestedEmoji = signal<string | undefined>(undefined);
   protected readonly visibleEmoji = computed(() => this.chosenEmoji() ?? this.suggestedEmoji());
   protected readonly emojiOpen = signal(false);
+  readonly zone = signal<ShoppingZone | null>(null);
+  readonly valid = computed(() => validZone(this.zone()));
   readonly store = signal('both');
   protected readonly t = S.create;
   protected readonly common = S.common;
@@ -53,6 +59,7 @@ export class NewListPage {
   name = signal(''); busy = signal(false); error = signal('');
 
   constructor() {
+    void inject(MeService).load().catch(() => this.error.set(S.common.generic));
     effect(onCleanup => {
       const name = this.name().trim();
       const chosenEmoji = this.chosenEmoji();
@@ -69,10 +76,10 @@ export class NewListPage {
 
   async create() {
     const n = this.name().trim();
-    if (!n || !this.store() || this.busy()) return;
+    if (!n || !this.store() || !this.valid() || this.busy()) return;
     this.busy.set(true); this.error.set('');
     try {
-      const l = await this.api.create(n, this.store(), this.chosenEmoji());
+      const l = await this.api.create(n, this.store(), this.chosenEmoji(), this.zone());
       await this.router.navigate(['/lists', l.id, 'invite'], { replaceUrl: true, state: { name: l.name } });
     } catch (e) { this.error.set(e instanceof ApiError ? e.userMessage : S.common.generic); }
     finally { this.busy.set(false); }

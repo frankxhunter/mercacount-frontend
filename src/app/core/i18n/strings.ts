@@ -151,7 +151,7 @@ export const S = {
     title: 'Nueva lista', subtitle: 'Ponle un nombre que todos entiendan (nada de «Lista 1»).', create: 'Crear lista', placeholder: 'Casa',
     selectAll: 'Seleccionar todas', deselectAll: 'Deseleccionar todas',
     storeRequired: 'Selecciona al menos una tienda.',
-    storeTitle: 'Tiendas de la lista', storeText: 'Los productos y precios de Mercadona dependen de tu código postal.',
+    storeTitle: 'Tiendas de la lista', storeText: 'Mercadona muestra el catálogo online de la zona de compra.',
   },
   invite: {
     created: (n: string) => `¡Lista «${n}» creada!`, subtitle: 'Ahora invita a quien comparta la compra contigo.',
@@ -189,7 +189,7 @@ export const S = {
     version: 'Versión',
     title: 'Perfil', displayName: 'Nombre visible', postal: 'Código postal', theme: 'Tema', themes: { system: 'Sistema', dark: 'Oscuro', light: 'Claro' },
     logout: 'Cerrar sesión', saved: 'Guardado', catalogPreparing: 'Preparando el catálogo de tu zona.', catalogReady: 'Catálogo listo.',
-    postalHelp: 'Con tu código postal buscamos los productos y precios de tu zona.',
+    postalHelp: 'Usamos tu código postal para sugerir tiendas. Puedes cambiar cada una por separado.',
     deleteAccount: 'Borrar cuenta',
     confirmDeleteAccount: '¿Borrar tu cuenta de MercaCount?',
     deleteAccountWarning: 'Se eliminarán tu perfil, tus sesiones, tus conexiones MCP y las listas en las que solo estás tú. Las listas compartidas seguirán disponibles para sus miembros, que conservarán los pedidos y saldos sin tus datos de perfil. El borrado es definitivo.',

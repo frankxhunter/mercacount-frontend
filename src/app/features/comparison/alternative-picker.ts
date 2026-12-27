@@ -24,6 +24,7 @@ export class AlternativePicker implements OnDestroy {
   private sequence = 0;
   protected page = 0;
   readonly line = input.required<Line>();
+  readonly listId = input.required<string>();
   readonly store = input.required<string>();
   readonly error = input('');
   readonly busy = input(false);
@@ -66,7 +67,7 @@ export class AlternativePicker implements OnDestroy {
     this.failure.set('');
     this.loading.set(true);
     try {
-      const result = await this.catalog.search(this.query().trim(), this.page, 20, this.store());
+      const result = await this.catalog.search(this.query().trim(), this.page, 20, this.store(), false, Number(this.listId()));
       if (seq !== this.sequence) return;
       const seen = new Set(this.hits().map(p => p.id));
       this.hits.update(rows => [...rows, ...result.items.filter(p => !seen.has(p.id))]);

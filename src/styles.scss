@@ -180,3 +180,13 @@ ion-toast.mc-update {
   }
   &::part(cancel) { background: transparent; color: var(--mc-text); font-weight: 600; }
 }
+
+ion-modal.zone-editor {
+  --background: var(--mc-surface);
+  --width: min(460px, 100%);
+  --height: auto;
+  --border-radius: 22px;
+  --backdrop-opacity: .6;
+  .mc-input { background:var(--mc-surface-2) }
+  @media(max-width: 500px) { align-items:flex-end; --border-radius:22px 22px 0 0 }
+}
