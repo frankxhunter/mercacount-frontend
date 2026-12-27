@@ -189,7 +189,7 @@ export const S = {
     version: 'Versión',
     title: 'Perfil', displayName: 'Nombre visible', postal: 'Código postal', theme: 'Tema', themes: { system: 'Sistema', dark: 'Oscuro', light: 'Claro' },
     logout: 'Cerrar sesión', saved: 'Guardado', catalogPreparing: 'Preparando el catálogo de tu zona.', catalogReady: 'Catálogo listo.',
-    postalHelp: 'Usamos tu código postal para sugerir tiendas. Puedes cambiar cada una por separado.',
+    postalHelp: 'Lo usamos como valor inicial al crear una lista. Cada lista guarda su propio código postal y tiendas.',
     deleteAccount: 'Borrar cuenta',
     confirmDeleteAccount: '¿Borrar tu cuenta de MercaCount?',
     deleteAccountWarning: 'Se eliminarán tu perfil, tus sesiones, tus conexiones MCP y las listas en las que solo estás tú. Las listas compartidas seguirán disponibles para sus miembros, que conservarán los pedidos y saldos sin tus datos de perfil. El borrado es definitivo.',

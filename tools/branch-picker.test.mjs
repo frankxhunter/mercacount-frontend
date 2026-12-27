@@ -70,6 +70,7 @@ for (const width of [320, 1280]) test('tiendas a ' + width, async t => {
   await page.locator('#login-password').press('Enter');
   await page.waitForURL(origin + '/lists');
   await page.goto(origin + "/lists/9/add");
+  await page.locator('mc-segment').waitFor();
   assert.equal(await page.locator('mc-branch-picker').count(), 0);
   assert.equal(await page.locator('mc-segment').count(), 1);
   await Promise.all([
@@ -80,7 +81,7 @@ for (const width of [320, 1280]) test('tiendas a ' + width, async t => {
   assert.deepEqual(searches.at(-1), { q: 'ajo troceado', store: 'both' });
   await Promise.all([
     page.waitForResponse(r => r.url().includes('/catalog/search') && new URL(r.url()).searchParams.get('store') === 'lidl'),
-    page.locator('mc-segment').getByText('Lidl', { exact: true }).click(),
+    page.locator('mc-segment ion-segment-button', { hasText: 'Lidl' }).click(),
   ]);
   assert.deepEqual(searches.at(-1), { q: 'ajo troceado', store: 'lidl' });
   assert.equal(await page.locator('mc-branch-picker').count(), 0);
@@ -89,7 +90,8 @@ for (const width of [320, 1280]) test('tiendas a ' + width, async t => {
   await page.locator('.mc-link', { hasText: 'Mercadona y Lidl' }).click();
   const fields = page.locator('.zone-fields');
   await fields.waitFor();
-  await fields.getByRole('button', { name: 'Personalizar tiendas' }).click();
+  assert.equal(await fields.getByRole('button', { name: 'Personalizar tiendas' }).count(), 0);
+  assert.equal(await fields.getByRole('button', { name: 'Usar perfil' }).count(), 0);
   const picker = fields.locator('mc-branch-picker[store="lidl"]');
   const mercadona = fields.locator('mc-branch-picker[store="mercadona"]');
   await mercadona.getByText('Carrer de Josep Comas', { exact: false }).waitFor();
@@ -108,6 +110,7 @@ for (const width of [320, 1280]) test('tiendas a ' + width, async t => {
   await fields.waitFor({ state: 'hidden' });
   assert.deepEqual(listWrites, [{ defaultStore: 'both', zone: { postalCode: '08204', lidlStoreCode: 'ES0243', mercadonaStoreCode: 'n6760370750' } }]);
   await page.goto(origin + "/lists/9/add");
+  await page.locator('mc-segment').waitFor();
   assert.equal(await page.locator('mc-branch-picker').count(), 0);
   assert.equal(await page.locator('mc-segment').count(), 1);
   await page.getByText('Mercadona y Lidl · 08204', { exact: false }).waitFor();

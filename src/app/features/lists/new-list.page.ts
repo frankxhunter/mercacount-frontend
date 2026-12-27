@@ -59,7 +59,10 @@ export class NewListPage {
   name = signal(''); busy = signal(false); error = signal('');
 
   constructor() {
-    void inject(MeService).load().catch(() => this.error.set(S.common.generic));
+    void inject(MeService).load().then(me => {
+      if (this.zone() || !me.postalCode) return;
+      this.zone.set({ postalCode: me.postalCode });
+    }).catch(() => this.error.set(S.common.generic));
     effect(onCleanup => {
       const name = this.name().trim();
       const chosenEmoji = this.chosenEmoji();

@@ -34,7 +34,7 @@ export class ListsApi {
   }
 
   changeStore(id: number, defaultStore?: string, zone?: ShoppingZone | null) {
-    return firstValueFrom(this.http.patch<ShoppingList>(apiUrl(`/lists/${id}`), { defaultStore, zone: zone === null ? { postalCode: '' } : zone }));
+    return firstValueFrom(this.http.patch<ShoppingList>(apiUrl(`/lists/${id}`), { defaultStore, ...(zone ? { zone } : {}) }));
   }
   rename(id: number, name: string) { return firstValueFrom(this.http.patch<ShoppingList>(apiUrl(`/lists/${id}`), { name })); }
   remove(id: number) { return firstValueFrom(this.http.delete<void>(apiUrl(`/lists/${id}`))); }
