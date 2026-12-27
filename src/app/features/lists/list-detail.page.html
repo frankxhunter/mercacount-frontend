@@ -22,7 +22,7 @@
         <mc-avatar-row [members]="members()" />
       </div>
 
-      <button class="mc-link" type="button" (click)="changeStore()">{{ storeLabel(l.defaultStore) }} @if (l.zone) { · {{ l.zone.postalCode }} } ▾</button>
+      <button class="mc-link" type="button" (click)="changeStore()">{{ storeLabel(l.defaultStore) }} @if (l.zone) { · {{ l.zone.postalCode }} } @else { · Elige código postal } ▾</button>
       <mc-segment [options]="options" [value]="current()" (valueChange)="go($event)" ariaLabel="Secciones de la lista" />
 
       @switch (current()) {

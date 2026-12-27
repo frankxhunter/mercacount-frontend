@@ -281,7 +281,8 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
     const list = this.list();
     if (!list || this.savingStore()) return;
     this.draftStore.set(list.defaultStore);
-    this.draftZone.set(list.zone ?? null);
+    const me = this.meSvc.me();
+    this.draftZone.set(list.zone ?? (me?.postalCode ? { postalCode: me.postalCode } : null));
     this.storeError.set('');
     this.storeEditorOpen.set(true);
   }
@@ -292,7 +293,7 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
     this.savingStore.set(true);
     this.storeError.set('');
     try {
-      const changed = this.draftZone() !== (this.list()?.zone ?? null);
+      const changed = JSON.stringify(this.draftZone()) !== JSON.stringify(this.list()?.zone ?? null);
       if (value !== this.list()?.defaultStore || changed) {
         this.list.set(await this.lists.changeStore(this.listId(), value, changed ? this.draftZone() : undefined));
       }

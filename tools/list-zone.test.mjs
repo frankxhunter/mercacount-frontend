@@ -48,7 +48,7 @@ for (const width of [320, 1280]) test('zona de viaje a ' + width, async t => {
       return send(me);
     }
     if (pathname.endsWith('/catalog/branches')) {
-      assert.equal(new URL(req.url()).searchParams.get('postalCode'), '08204');
+      assert.ok(['08204', '16002'].includes(new URL(req.url()).searchParams.get('postalCode')));
       if (new URL(req.url()).searchParams.get('store') === 'mercadona') {
         return send({ automatic: 'n3181147323', branches: [
           { code: 'n3181147323', name: 'Sabadell · Carrer de Josep Comas, 131', locality: 'Sabadell', postalCode: '08204', distanceKm: 0.6 },
@@ -89,6 +89,7 @@ for (const width of [320, 1280]) test('zona de viaje a ' + width, async t => {
   await page.waitForURL(origin + '/lists/9/invite');
   assert.deepEqual(list.zone, { postalCode: '08204', lidlStoreCode: 'ES0243' });
   await page.goto(origin + '/lists/9/add');
+  await page.locator('mc-segment').waitFor();
   assert.equal(await page.locator('mc-branch-picker').count(), 0);
   assert.equal(await page.locator('mc-segment').count(), 1);
   await page.getByText('Mercadona y Lidl · 08204', { exact: false }).waitFor();
@@ -109,12 +110,13 @@ for (const width of [320, 1280]) test('zona de viaje a ' + width, async t => {
   await search.fill('sin resultados xx');
   await page.getByText('Sin coincidencias.', {exact:false}).waitFor();
   await page.getByRole('button', {name:'Volver', exact:true}).click();
-  await page.getByRole('button', { name: 'Usar perfil' }).click();
-  await page.getByText("Cada miembro usa su perfil.", {exact:false}).waitFor();
-  assert.equal(await postal.inputValue(), '16002');
+  assert.equal(await page.getByRole('button', { name: 'Usar perfil' }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Personalizar tiendas' }).count(), 0);
+  await fields.getByText('Código postal y tiendas de esta lista.', {exact:false}).waitFor();
+  await fields.locator('#list-postal').fill('16002');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await postal.waitFor({ state: 'hidden' });
-  assert.equal(list.zone, null);
+  assert.deepEqual(list.zone, { postalCode: '16002' });
   assert.deepEqual(writes, []);
   assert.deepEqual(errors, []);
 });

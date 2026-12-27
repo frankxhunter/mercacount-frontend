@@ -86,14 +86,20 @@ const server = http.createServer(async (req, res) => {
   if (m('GET', /^\/api\/lists$/)) return json(res, 200, myLists().sort((a, b) => b.id - a.id).map(listResp));
   if (m('POST', /^\/api\/lists$/)) {
     if (!body.name || body.name.length > 60) return text(res, 400, 'name: invalid');
-    const l = { id: nid(), name: body.name, defaultStore: body.defaultStore || 'mercadona', createdBy: me.id, createdAt: ISO() };
+    const l = { id: nid(), name: body.name, defaultStore: body.defaultStore || 'mercadona', createdBy: me.id, createdAt: ISO(), zone: body.zone ?? (me.postalCode ? { postalCode: me.postalCode } : null) };
     db.lists.push(l); db.members.push({ listId: l.id, userId: me.id, joinedAt: ISO() });
     return json(res, 201, listResp(l));
   }
   let r;
   const listOf = (id) => myLists().find((l) => l.id === Number(id));
   if ((r = m('GET', /^\/api\/lists\/(\d+)$/))) { const l = listOf(r[1]); return l ? json(res, 200, listResp(l)) : text(res, 404, 'List not found'); }
-  if ((r = m('PATCH', /^\/api\/lists\/(\d+)$/))) { const l = listOf(r[1]); if (!l) return text(res, 404, 'List not found'); if (body.name) l.name = body.name; return json(res, 200, listResp(l)); }
+  if ((r = m('PATCH', /^\/api\/lists\/(\d+)$/))) {
+    const l = listOf(r[1]); if (!l) return text(res, 404, 'List not found');
+    if (body.name) l.name = body.name;
+    if (body.defaultStore) l.defaultStore = body.defaultStore;
+    if (body.zone) l.zone = body.zone;
+    return json(res, 200, listResp(l));
+  }
   if ((r = m('DELETE', /^\/api\/lists\/(\d+)$/))) {
     const l = listOf(r[1]); if (!l) return text(res, 404, 'List not found');
     if (l.createdBy !== me.id) return text(res, 403, 'Only the creator can delete the list');
