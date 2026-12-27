@@ -1,3 +1,4 @@
+import { BranchPicker } from '../catalog/branch-picker';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -19,7 +20,7 @@ declare const APP_VERSION: string;
 /** Perfil: nombre visible, código postal (con aviso del catálogo), tema y cerrar sesión. */
 @Component({
   selector: 'mc-profile-page',
-  imports: [IonContent, IonIcon, IonModal, RouterLink, FormsModule, McSegment, McSkeletons, McState, GoogleButton],
+  imports: [BranchPicker, IonContent, IonIcon, IonModal, RouterLink, FormsModule, McSegment, McSkeletons, McState, GoogleButton],
   styles: `.integration { color:var(--mc-text); min-height:64px; }
     .version { display:block; text-align:center; font-size:12px; line-height:1.5; user-select:text; }
     .integration ion-icon { font-size:21px; color:var(--mc-accent); }
@@ -64,6 +65,11 @@ declare const APP_VERSION: string;
           @if (postalError()) { <span class="mc-error-text" role="alert">{{ postalError() }}</span> }
           @if (catalogPreparing()) { <div class="mc-info-card alt" role="status">{{ t.catalogPreparing }}</div> }
         </div>
+
+        <section aria-label="Mis tiendas">
+          <mc-branch-picker store="mercadona" (changed)="checkCatalog()" />
+          <mc-branch-picker store="lidl" />
+        </section>
 
         <div class="mc-field">
           <label id="th">{{ t.theme }}</label>
@@ -173,7 +179,7 @@ export class ProfilePage implements OnInit {
   }
 
   /** 503 en el catálogo = se está descargando el de tu zona. */
-  private async checkCatalog() {
+  async checkCatalog() {
     try { await this.catalog.search('a', 0, 1); this.catalogPreparing.set(false); }
     catch (e) { this.catalogPreparing.set(e instanceof ApiError && e.kind === 'catalog-loading'); }
   }

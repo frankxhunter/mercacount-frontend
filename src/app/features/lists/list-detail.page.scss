@@ -23,3 +23,15 @@ ion-item-sliding { overflow: visible; border-radius: 14px; }
 .summary .mc-summary-label { display:flex; align-items:center; min-height:36px; }
 .summary .r .mc-summary-label { justify-content:flex-end; }
 .mark-paid { align-self: flex-start; text-align: left; min-height: 44px; font-size: 14px; }
+
+.zone-body {
+  display:flex;
+  flex-direction:column;
+  max-height:94dvh;
+  padding:12px 20px max(20px,env(safe-area-inset-bottom));
+  color:var(--mc-text);
+  header { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px }
+  header button { font-size:26px; background:transparent; color:var(--mc-text-muted); width:44px; height:44px; margin-right:-10px }
+  .zone-fields { overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--mc-divider) transparent }
+  .mc-btn-primary { flex:none; margin-top:18px }
+}

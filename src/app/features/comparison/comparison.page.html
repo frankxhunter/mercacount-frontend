@@ -129,7 +129,7 @@
 <ion-modal [isOpen]="!!editing()" [attr.aria-label]="t.choose" (didDismiss)="editing.set(null)">
   <ng-template>
     @if (editing(); as line) {
-      <mc-alternative-picker class="ion-page" [line]="line" [store]="opposite(line)" [exact]="options.policy === 'exact'"
+      <mc-alternative-picker [listId]="id()" class="ion-page" [line]="line" [store]="opposite(line)" [exact]="options.policy === 'exact'"
         [busy]="busy() || stale()" [error]="stale() ? t.changed : sheetError()" (clearError)="sheetError.set('')"
         (picked)="choose(line, $event)" (cancel)="editing.set(null)" />
     }

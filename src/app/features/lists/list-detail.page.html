@@ -22,7 +22,7 @@
         <mc-avatar-row [members]="members()" />
       </div>
 
-      <button class="mc-link" type="button" (click)="changeStore()">{{ storeLabel(l.defaultStore) }} ▾</button>
+      <button class="mc-link" type="button" (click)="changeStore()">{{ storeLabel(l.defaultStore) }} @if (l.zone) { · {{ l.zone.postalCode }} } ▾</button>
       <mc-segment [options]="options" [value]="current()" (valueChange)="go($event)" ariaLabel="Secciones de la lista" />
 
       @switch (current()) {
@@ -164,9 +164,19 @@
 <mc-list-emoji-picker [(open)]="emojiOpen" [value]="list()?.emoji ?? undefined" [saving]="savingEmoji()"
   [error]="emojiError()" (confirmed)="saveEmoji($event)" />
 
-<mc-sheet [open]="storeEditorOpen()" (closed)="storeEditorOpen.set(false)">
-  <mc-store-selector [(value)]="draftStore" [attr.inert]="savingStore() ? '' : null" />
-  @if (storeError()) { <div class="mc-error-text" role="alert">{{ storeError() }}</div> }
-  <button type="button" class="mc-btn-primary" [disabled]="!draftStore() || savingStore()" (click)="saveStore()">{{ s.common.save }}</button>
-  <button type="button" class="mc-link" style="min-height:44px" [disabled]="savingStore()" (click)="storeEditorOpen.set(false)">{{ s.common.cancel }}</button>
-</mc-sheet>
+<ion-modal class="zone-editor" [isOpen]="storeEditorOpen()" (didDismiss)="storeEditorOpen.set(false)" aria-label="Tiendas de la lista">
+  <ng-template>
+    <div class="zone-body">
+      <header>
+        <h2 class="mc-sheet-title">Tiendas de la lista</h2>
+        <button type="button" aria-label="Cancelar" [disabled]="savingStore()" (click)="storeEditorOpen.set(false)">×</button>
+      </header>
+      <div class="zone-fields" [attr.inert]="savingStore() ? '' : null">
+        <mc-store-selector [(value)]="draftStore" />
+        <mc-list-zone [store]="draftStore()" [(zone)]="draftZone" />
+        @if (storeError()) { <div class="mc-error-text" role="alert">{{ storeError() }}</div> }
+      </div>
+      <button type="button" class="mc-btn-primary" [disabled]="!draftStore() || !validZone() || savingStore()" (click)="saveStore()">{{ s.common.save }}</button>
+    </div>
+  </ng-template>
+</ion-modal>

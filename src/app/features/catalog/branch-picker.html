@@ -1,0 +1,52 @@
+<button class="toggle" type="button" aria-haspopup="dialog" (click)="show()" [disabled]="saving()">
+  <img [src]="mercadona() ? 'assets/stores/mercadona.png' : 'assets/stores/lidl.svg'" width="28" height="28" alt="" />
+  <span class="summary">
+    <strong>{{ chain() }}</strong>
+    <span class="mc-secondary">{{ shortName(title()) }}</span>
+  </span>
+  <span class="chevron" aria-hidden="true"></span>
+</button>
+<dialog #dialog [attr.aria-label]="'Elegir ' + chain()" (click)="closeOutside($event)">
+  @if (dialog.open) {
+    <section>
+      <header>
+        <button type="button" aria-label="Volver" (click)="dialog.close()">‹</button>
+        <h2 class="mc-sheet-title">Elegir {{ chain() }}</h2>
+        @if (chosen()) {
+          <button type="button" class="auto" [disabled]="saving()" (click)="choose('')">Automática</button>
+        }
+      </header>
+      @if (loading()) { <p role="status">Buscando tiendas…</p> }
+      @if (error()) { <p class="mc-error-text" role="alert">{{ error() }}</p> }
+      @if (branches().length) {
+        <input class="mc-input" type="search" [attr.aria-label]="'Buscar tienda ' + chain()" placeholder="Localidad, calle o código postal"
+          [value]="query()" (input)="query.set($any($event.target).value); options.scrollTop = 0" />
+        <small class="mc-secondary">
+          @if (mercadona()) { Catálogo por zona · }
+          {{ branches()[0]?.distanceKm != null ? 'Distancia aprox. desde ' + postal() : 'Todas las tiendas' }}
+        </small>
+        <div class="options" #options>
+          @for (s of matches().slice(0, limit()); track s.code) {
+            <button type="button" [disabled]="saving()" [attr.aria-pressed]="current()?.code === s.code" (click)="choose(s.code)">
+              <span>
+                <strong>{{ shortName(s.name) }}</strong>
+                <span class="mc-secondary">{{ mercadona() ? s.locality : s.address }} · {{ s.postalCode }}</span>
+              </span>
+              @if (current()?.code === s.code) { <b aria-label="Actual">✓</b> }
+              @if (s.distanceKm != null) { <small>{{ distance(s.distanceKm) }} km</small> }
+            </button>
+          } @empty { <p role="status">Sin coincidencias. Prueba otra localidad.</p> }
+          @if (matches().length > limit()) {
+            <button type="button" class="more" (click)="more()">Ver más tiendas</button>
+          }
+          <footer>
+            @if (mercadona()) {
+              © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · CNIG ·
+            }
+            <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>
+          </footer>
+        </div>
+      }
+    </section>
+  }
+</dialog>

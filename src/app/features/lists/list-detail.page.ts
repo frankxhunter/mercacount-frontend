@@ -3,14 +3,14 @@ import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ActionSheetController, AlertController, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonItemOption, IonItemOptions, IonItemSliding, IonToolbar, ViewWillEnter } from '@ionic/angular';
+import { ActionSheetController, AlertController, IonModal, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonItemOption, IonItemOptions, IonItemSliding, IonToolbar, ViewWillEnter } from '@ionic/angular';
 import { BalancesApi } from '../../core/api/balances.api';
 import { ItemsApi } from '../../core/api/items.api';
 import { ListsApi } from '../../core/api/lists.api';
 import { OrdersApi } from '../../core/api/orders.api';
 import { ApiError } from '../../core/i18n/api-error';
 import { S } from '../../core/i18n/strings';
-import { Balance, ListItem, NewItem, Order, ShoppingList } from '../../core/models';
+import { Balance, ListItem, NewItem, Order, ShoppingList, ShoppingZone } from '../../core/models';
 import { formatCents, shortDate } from '../../core/models/format';
 import { MemberView, toMemberViews } from '../../core/models/members';
 import { hasReliablePrice, splitCents } from '../../core/models/split';
@@ -20,6 +20,7 @@ import { ListEventType, RealtimeService } from '../../core/realtime/realtime.ser
 import { CentsPipe } from '../../shared/pipes/cents.pipe';
 import { McHelp, McAvatar, McAvatarRow, McCardRow, McFab, McSegment, McSheet, McSkeletons, McState, McTile } from '../../shared/components';
 import { ListEmojiPicker } from './list-emoji-picker';
+import { ListZone, validZone } from './list-zone';
 import { StoreSelector } from './store-selector';
 import { ItemSheet } from '../items/item-sheet';
 
@@ -36,8 +37,8 @@ interface PersonSection {
 /** Detalle de lista (artboard Lista y Saldos), ruta /lists/:id con ?tab=lista|recurrentes|pedidos|saldos. */
 @Component({
   selector: 'mc-list-detail-page',
-  imports: [McHelp, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, IonItem, IonItemSliding, IonItemOptions, IonItemOption,
-    McTile, McAvatar, McAvatarRow, McSegment, McCardRow, McFab, McSheet, McSkeletons, McState, ItemSheet, StoreSelector, ListEmojiPicker, CentsPipe],
+  imports: [IonModal, McHelp, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, IonItem, IonItemSliding, IonItemOptions, IonItemOption,
+    McTile, McAvatar, McAvatarRow, McSegment, McCardRow, McFab, McSheet, McSkeletons, McState, ItemSheet, ListZone, StoreSelector, ListEmojiPicker, CentsPipe],
   templateUrl: './list-detail.page.html',
   styleUrl: './list-detail.page.scss',
 })
@@ -191,7 +192,7 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
     this.load();
     this.unsubscribe = this.realtime.subscribe(this.listId(), (type) => this.onRealtime(type));
   }
-  ionViewWillEnter() { if (!this.loading()) { this.refreshItems(); this.loadTab(true); } }
+  ionViewWillEnter() { if (!this.loading()) { void this.refreshAppearance(); this.refreshItems(); this.loadTab(true); } }
   ngOnDestroy() { this.unsubscribe?.(); }
 
   private onRealtime(type: ListEventType) {
@@ -270,6 +271,8 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
   readonly storeLabel = storeLabel;
 
   readonly storeEditorOpen = signal(false);
+  readonly draftZone = signal<ShoppingZone | null>(null);
+  readonly validZone = computed(() => validZone(this.draftZone()));
   readonly draftStore = signal('');
   readonly savingStore = signal(false);
   readonly storeError = signal('');
@@ -278,18 +281,20 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
     const list = this.list();
     if (!list || this.savingStore()) return;
     this.draftStore.set(list.defaultStore);
+    this.draftZone.set(list.zone ?? null);
     this.storeError.set('');
     this.storeEditorOpen.set(true);
   }
 
   async saveStore() {
     const value = this.draftStore();
-    if (!value || this.savingStore()) return;
+    if (!value || !this.validZone() || this.savingStore()) return;
     this.savingStore.set(true);
     this.storeError.set('');
     try {
-      if (value !== this.list()?.defaultStore) {
-        this.list.set(await this.lists.changeStore(this.listId(), value));
+      const changed = this.draftZone() !== (this.list()?.zone ?? null);
+      if (value !== this.list()?.defaultStore || changed) {
+        this.list.set(await this.lists.changeStore(this.listId(), value, changed ? this.draftZone() : undefined));
       }
       this.storeEditorOpen.set(false);
     } catch (e) {
@@ -334,7 +339,7 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
   }
 
   private applyEmoji(updated: ShoppingList) {
-    this.list.update(list => list?.id === updated.id ? { ...list, emoji: updated.emoji, defaultStore: updated.defaultStore } : list);
+    this.list.update(list => list?.id === updated.id ? { ...list, emoji: updated.emoji, defaultStore: updated.defaultStore, zone: updated.zone } : list);
   }
 
   async menu() {

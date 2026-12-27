@@ -1,5 +1,8 @@
+import { RealtimeService } from '../../core/realtime/realtime.service';
+import { ShoppingZone } from '../../core/models';
+import { BranchPicker } from './branch-picker';
 import { CatalogSearchField } from './catalog-search-field';
-import { stores, storeLabel, lidlNotice } from '../../core/models/stores';
+import { stores, storeLabel } from '../../core/models/stores';
 import { Component, OnDestroy, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner, IonToolbar } from '@ionic/angular';
@@ -22,7 +25,7 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
 /** Añadir producto (artboard Buscar), ruta /lists/:id/add. */
 @Component({
   selector: 'mc-add-product-page',
-  imports: [CatalogSearchField, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner,
+  imports: [BranchPicker, CatalogSearchField, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner,
     McHelp, McSegment, McCardRow, McTile, McSkeletons, McState, McSheet, ItemSheet, CentsPipe],
   template: `<ion-header><ion-toolbar style="--background:var(--mc-bg);padding-top:env(safe-area-inset-top)">
       <ion-buttons slot="start"><ion-back-button [defaultHref]="'/lists/' + id()" text="Lista" icon="chevron-back" style="--color:var(--mc-accent);font-weight:700;text-transform:none"></ion-back-button></ion-buttons>
@@ -30,14 +33,18 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
     <ion-content>
       <div class="mc-page" style="padding-top:8px">
         <h1 class="mc-title-24">{{ t.title }}<mc-help topic="search" (tryExample)="onType($event)" /></h1>
+        @if (zone(); as area) {
+          <div class="mc-secondary">Zona de esta lista · {{ area.postalCode }}</div>
+        }
         @if (selection() === 'both') {
           <mc-segment [options]="stores" [value]="store()" (valueChange)="filterStore($event)" ariaLabel="Filtrar por tienda" />
         }
+        @if (store() && store() !== 'lidl') {
+          <mc-branch-picker [zone]="zone()" (picked)="saveZone($event)" [attr.inert]="savingPostal() ? '' : null" store="mercadona" (changed)="filterStore(store())" />
+        }
         @if (store() && store() !== 'mercadona') {
-          <div class="mc-secondary">
-            @if (lidlStore()) { Lidl · {{ lidlStore() }} · Precios y disponibilidad de la última consulta }
-            @else { {{ lidlNotice }} }
-          </div>
+          <mc-branch-picker [zone]="zone()" (picked)="saveZone($event)" [attr.inert]="savingPostal() ? '' : null" store="lidl" [label]="lidlStore()" (changed)="lidlStore.set(null); filterStore(store())" />
+          <div class="mc-secondary">Precios y disponibilidad de la última consulta</div>
         }
         <mc-catalog-search #searchInput [query]="q()" [hits]="view() === 'results' ? results() : []"
           [disabled]="!store() || needsPostal()" (typed)="onType($event)" />
@@ -102,6 +109,9 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
 export class AddProductPage implements OnInit, OnDestroy {
   protected readonly t = S.add;
   protected readonly common = S.common;
+  private readonly realtime = inject(RealtimeService);
+  private unsubscribe?: () => void;
+  private destroyed = false;
   private readonly catalog = inject(CatalogApi);
   private readonly itemsApi = inject(ItemsApi);
   private readonly lists = inject(ListsApi);
@@ -126,16 +136,14 @@ export class AddProductPage implements OnInit, OnDestroy {
 
   readonly stores = stores;
   readonly storeLabel = storeLabel;
-  readonly lidlNotice = lidlNotice;
   readonly selection = signal('');
   readonly store = signal('');
+  readonly zone = signal<ShoppingZone | null>(null);
   readonly lidlStore = signal<string | null>(null);
-
-  private missingPostal = false;
 
   filterStore(value: string) {
     this.store.set(value);
-    this.needsPostal.set(value !== 'lidl' && this.missingPostal);
+    this.needsPostal.set(value !== 'lidl' && !this.zone() && !this.meSvc.me()?.postalCode && !this.meSvc.me()?.mercadonaStoreCode);
     ++this.seq;
     clearTimeout(this.debounce);
     clearTimeout(this.retry);
@@ -147,17 +155,38 @@ export class AddProductPage implements OnInit, OnDestroy {
     }
   }
 
+  private async refreshZone() {
+    try {
+      const list = await this.lists.get(Number(this.id()));
+      if (this.destroyed || this.savingPostal()) return;
+      const zone = list.zone ?? null;
+      if (list.defaultStore === this.selection() && JSON.stringify(zone) === JSON.stringify(this.zone())) return;
+      this.zone.set(zone);
+      this.lidlStore.set(null);
+      this.selection.set(list.defaultStore);
+      this.filterStore(list.defaultStore === 'both' ? this.store() : list.defaultStore);
+    } catch (e) {
+      this.error.set(e instanceof ApiError ? e.userMessage : S.common.generic);
+      this.view.set('error');
+    }
+  }
+
   async ngOnInit() {
     try {
-      const [me, members, list] = await Promise.all([this.meSvc.load(), this.lists.members(Number(this.id())), this.lists.get(Number(this.id()))]);
+      const [, members, list] = await Promise.all([this.meSvc.load(), this.lists.members(Number(this.id())), this.lists.get(Number(this.id()))]);
+      if (this.destroyed) return;
+      this.unsubscribe ??= this.realtime.subscribe(Number(this.id()), event => {
+        if (event === 'appearance') void this.refreshZone();
+      });
+      this.zone.set(list.zone ?? null);
       this.selection.set(list.defaultStore);
-      this.missingPostal = !me.postalCode;
+
       this.members.set(toMemberViews(members));
       this.filterStore(list.defaultStore);
     } catch (e) { this.view.set('error'); this.error.set(e instanceof ApiError ? e.userMessage : S.common.generic); }
   }
 
-  ngOnDestroy() { clearTimeout(this.debounce); clearTimeout(this.retry); }
+  ngOnDestroy() { this.destroyed = true; this.unsubscribe?.(); ++this.seq; clearTimeout(this.debounce); clearTimeout(this.retry); }
 
   digits(v: string) { return (v ?? '').replace(/\D/g, '').slice(0, 5); }
 
@@ -179,11 +208,11 @@ export class AddProductPage implements OnInit, OnDestroy {
     const seq = ++this.seq;
     if (reset) { this.page = 0; this.view.set('loading'); }
     try {
-      let res = await this.catalog.search(q, this.page, 20, this.store(), suggestions);
+      let res = await this.catalog.search(q, this.page, 20, this.store(), suggestions, Number(this.id()));
       if (seq !== this.seq) return;
       if (suggestions && reset && !res.items.length && this.store() === 'lidl') {
         suggestions = false;
-        res = await this.catalog.search('', 0, 20, this.store());
+        res = await this.catalog.search('', 0, 20, this.store(), false, Number(this.id()));
       }
       if (seq !== this.seq) return;
       this.showSuggestions.set(suggestions);
@@ -229,12 +258,23 @@ export class AddProductPage implements OnInit, OnDestroy {
     } catch (e) { this.toast.show(e instanceof ApiError ? e.userMessage : S.common.generic); }
   }
 
+  async saveZone(zone: ShoppingZone) {
+    this.savingPostal.set(true);
+    try {
+      const list = await this.lists.changeStore(Number(this.id()), undefined, zone);
+      this.zone.set(list.zone ?? null);
+      this.lidlStore.set(null);
+      this.filterStore(this.store());
+    } catch (e) { this.toast.show(e instanceof ApiError ? e.userMessage : S.common.generic); }
+    finally { this.savingPostal.set(false); }
+  }
+
   async savePostal() {
     if (this.postal().length !== 5) return;
     this.savingPostal.set(true); this.postalError.set('');
     try {
       await this.meSvc.update({ postalCode: this.postal() });
-      this.missingPostal = false;
+
       this.needsPostal.set(false);
       void this.search(true);
     } catch (e) {

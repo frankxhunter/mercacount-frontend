@@ -11,5 +11,3 @@ export const stores = [
 export function storeLabel(store: string) {
   return store === 'both' ? 'Mercadona y Lidl' : store === 'lidl' ? 'Lidl' : 'Mercadona';
 }
-
-export const lidlNotice = 'Lidl usa la tienda de tu código postal. Si no hay coincidencia, se toma Cuenca como referencia.';
