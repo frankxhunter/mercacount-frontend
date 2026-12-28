@@ -9,7 +9,7 @@ import { GoogleSignIn } from './google-sign-in';
       @if (autoStart() && loading()) {
         <p class="mc-secondary mc-center" role="status">Cargando Google…</p>
       } @else if (!ready() && (!autoStart() || failed())) {
-        <button type="button" [class]="autoStart() ? 'mc-btn-outline' : 'google-auth'"
+        <button type="button" [class]="autoStart() ? 'mc-btn-outline' : 'mc-btn-primary google-auth'"
           (click)="show()" [disabled]="loading() || (!autoStart() && disabled())">
           @if (!autoStart()) {
             <img src="assets/google.svg" width="20" height="20" alt="">
@@ -27,27 +27,15 @@ import { GoogleSignIn } from './google-sign-in';
     .waiting { opacity: .5; }
 
     .google-auth {
-      display: flex;
-      align-items: center;
-      justify-content: center;
       gap: 12px;
-      width: 100%;
-      max-width: 320px;
-      margin-inline: auto;
-      min-height: 40px;
-      padding: 8px 12px;
-      border: 1px solid #747775;
-      border-radius: 4px;
       background: #fff;
       color: #1f1f1f;
       font: 500 14px/20px Roboto, Arial, sans-serif;
       letter-spacing: .25px;
-      cursor: pointer;
     }
     .google-auth:hover:enabled { background: #f8fafd; }
     .google-auth:active:enabled { background: #e8f0fe; }
     .google-auth:focus-visible { outline-color: #1a73e8; }
-    .google-auth:disabled { opacity: .6; cursor: default; }
   `,
 })
 export class GoogleButton {

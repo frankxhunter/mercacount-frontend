@@ -46,7 +46,6 @@ import { GoogleAccess } from './google-access';
       @if (error()) { <div class="mc-error-text mc-center" role="alert">{{ error() }}</div> }
 
       @if (googleEnabled) {
-        <div class="mc-center mc-muted">{{ t.or }}</div>
         <mc-google-access [disabled]="busy()" (pending)="googleBusy.set($event)" />
       }
 
