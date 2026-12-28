@@ -9,15 +9,15 @@ import { GoogleSignIn } from './google-sign-in';
       @if (autoStart() && loading()) {
         <p class="mc-secondary mc-center" role="status">Cargando Google…</p>
       } @else if (!ready() && (!autoStart() || failed())) {
-        <button type="button" [class]="text() === 'signup_with' ? 'google-signup' : 'mc-btn-outline'"
+        <button type="button" [class]="autoStart() ? 'mc-btn-outline' : 'google-auth'"
           (click)="show()" [disabled]="loading() || (!autoStart() && disabled())">
-          @if (text() === 'signup_with') {
+          @if (!autoStart()) {
             <img src="assets/google.svg" width="20" height="20" alt="">
           }
           {{ loading() ? 'Cargando Google…' : autoStart() ? 'Reintentar' : label }}
         </button>
       }
-      <div #target [class.centered]="autoStart() || text() === 'signup_with'" [class.waiting]="autoStart() && disabled()" [attr.inert]="disabled() ? '' : null"></div>
+      <div #target class="centered" [class.waiting]="autoStart() && disabled()" [attr.inert]="disabled() ? '' : null"></div>
       @if (failed()) { <p class="mc-error-text" role="alert">Google no está disponible. Vuelve a intentarlo.</p> }
     }
   `,
@@ -26,7 +26,7 @@ import { GoogleSignIn } from './google-sign-in';
     .centered { display: flex; justify-content: center; }
     .waiting { opacity: .5; }
 
-    .google-signup {
+    .google-auth {
       display: flex;
       align-items: center;
       justify-content: center;
@@ -44,10 +44,10 @@ import { GoogleSignIn } from './google-sign-in';
       letter-spacing: .25px;
       cursor: pointer;
     }
-    .google-signup:hover:enabled { background: #f8fafd; }
-    .google-signup:active:enabled { background: #e8f0fe; }
-    .google-signup:focus-visible { outline-color: #1a73e8; }
-    .google-signup:disabled { opacity: .6; cursor: default; }
+    .google-auth:hover:enabled { background: #f8fafd; }
+    .google-auth:active:enabled { background: #e8f0fe; }
+    .google-auth:focus-visible { outline-color: #1a73e8; }
+    .google-auth:disabled { opacity: .6; cursor: default; }
   `,
 })
 export class GoogleButton {
