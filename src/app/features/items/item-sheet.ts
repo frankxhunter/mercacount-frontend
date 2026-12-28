@@ -14,6 +14,9 @@ import { McHelp, McAvatar, McSegment, McSheet, McStepper } from '../../shared/co
     @if (product(); as p) {
       <h2 class="mc-sheet-title">{{ p.name }}</h2>
       <div class="mc-secondary">{{ storeLabel(p.store) }} @if (p.packaging) { · {{ p.packaging }} }</div>
+      @if (p.nearbyName || item()?.nearbyName; as origin) {
+        <div class="mc-secondary">Precio de referencia de {{ origin }}. Comprueba el precio y la disponibilidad en tu tienda.</div>
+      }
       <div class="mc-row"><span style="flex:1">{{ t.quantity }}</span><mc-stepper [(value)]="quantity" /></div>
       <div class="mc-row"><mc-segment style="flex:1;min-width:0" [options]="kinds" [(value)]="kind" ariaLabel="Tipo de artículo" /><mc-help topic="kind" /></div>
       @if (kind() === 'recurring') {

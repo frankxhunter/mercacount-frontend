@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { apiUrl } from '../config';
-import { BranchDirectory, Product, ProductPage } from '../models';
+import { BranchDirectory, NearbyResults, Product, ProductPage } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class CatalogApi {
@@ -18,6 +18,9 @@ export class CatalogApi {
       }).catch(e => { this.directories.delete(store); throw e; });
     this.directories.set(store, { postal, request, expires: Date.now() + 900000 });
     return request;
+  }
+  nearby(q: string, store: string, listId: number) {
+    return firstValueFrom(this.http.get<NearbyResults>(apiUrl('/catalog/nearby'), { params: { q, store, listId } }));
   }
   search(q: string, page = 0, size = 20, store = 'mercadona', suggestions = false, listId?: number) {
     return firstValueFrom(this.http.get<ProductPage>(apiUrl('/catalog/search'), { params: { q, page, size, store, suggestions, ...(listId ? { listId } : {}) } }));
