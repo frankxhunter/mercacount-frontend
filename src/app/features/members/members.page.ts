@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { InvitationQr } from '../lists/invitation-qr';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AlertController, IonBackButton, IonButtons, IonContent, IonHeader, IonToolbar } from '@ionic/angular';
@@ -16,7 +17,7 @@ import { McAvatar, McCardRow, McSkeletons, McState } from '../../shared/componen
 /** Miembros e invitaciones, ruta /lists/:id/members (⋯ → Miembros e invitaciones). */
 @Component({
   selector: 'mc-members-page',
-  imports: [FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, McAvatar, McCardRow, McSkeletons, McState],
+  imports: [InvitationQr, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, McAvatar, McCardRow, McSkeletons, McState],
   template: `<ion-header><ion-toolbar style="--background:var(--mc-bg);padding-top:env(safe-area-inset-top)">
       <ion-buttons slot="start"><ion-back-button [defaultHref]="'/lists/' + id()" text="Lista" icon="chevron-back" style="--color:var(--mc-accent);font-weight:700;text-transform:none"></ion-back-button></ion-buttons>
     </ion-toolbar></ion-header>
@@ -42,8 +43,15 @@ import { McAvatar, McCardRow, McSkeletons, McState } from '../../shared/componen
           <div class="mc-stack-12">
             @for (i of invitations(); track i.id) {
               <div class="mc-info-card mc-stack-12">
-                <div class="code">{{ i.code }}</div>
-                <div class="mc-secondary">Caduca el {{ date(i.expiresAt) }}</div>
+                <div class="mc-row">
+                  <div style="flex:1">
+                    <div class="code">{{ i.code }}</div>
+                    <div class="mc-secondary">Caduca el {{ date(i.expiresAt) }}</div>
+                  </div>
+                  <button type="button" class="mc-link" style="min-height:44px" [attr.aria-expanded]="qrId() === i.id"
+                    (click)="qrId.set(qrId() === i.id ? null : i.id)">{{ qrId() === i.id ? inv.hideQr : inv.showQr }}</button>
+                </div>
+                @if (qrId() === i.id) { <mc-invitation-qr [link]="i.link" /> }
                 <div class="mc-row">
                   <button type="button" class="mc-btn-outline" style="flex:1" (click)="share(i)">{{ inv.share }}</button>
                   <button type="button" class="mc-btn-outline" style="flex:1;color:var(--mc-negative);border-color:var(--mc-negative)" (click)="revoke(i)">{{ t.revoke }}</button>
@@ -78,6 +86,7 @@ export class MembersPage implements OnInit {
   members = signal<MemberView[]>([]);
   invitations = signal<Invitation[]>([]);
   loading = signal(true); error = signal(''); busy = signal(false);
+  qrId = signal<number | null>(null);
   days = signal(7);
   meId = computed(() => this.meSvc.me()?.id ?? null);
   isCreator = computed(() => this.list()?.createdBy === this.meId());
