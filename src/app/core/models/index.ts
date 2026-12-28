@@ -8,17 +8,23 @@ export interface ShoppingZone { postalCode: string; lidlStoreCode?: string | nul
 export interface ShoppingList { zone?: ShoppingZone | null; id: number; name: string; emoji?: string | null; defaultStore: string; createdBy: number; createdAt: string; memberCount: number; }
 export interface Member { userId: number; email: string; displayName: string | null; joinedAt: string; }
 export interface Invitation { id: number; code: string; link: string; expiresAt: string; revoked: boolean; }
-export interface Product {
+export interface NearbyOrigin { nearbyCode?: string | null; nearbyName?: string | null; }
+export interface NearbyResults {
+  items: (NearbyOrigin & { product: SearchResult; distanceKm: number })[];
+  pending: boolean;
+  partial: boolean;
+}
+export interface Product extends NearbyOrigin {
   id: number; externalId: string; store: string; name: string; packaging: string | null; category: string | null;
   unitPriceCents: number; referencePriceCents: number | null; referenceFormat: string | null; imageUrl: string | null;
 }
 export interface SearchResult extends Product { related?: boolean; favorite: boolean; }
-export interface ProductPage { lidlStore?: string | null; items: SearchResult[]; page: number; size: number; total: number; }
+export interface ProductPage { nearbyFavorites?: NearbyResults['items']; lidlStore?: string | null; items: SearchResult[]; page: number; size: number; total: number; }
 
 // Contratos propuestos (5.9): aún no existen en el backend.
 export type RecurrenceUnit = 'day' | 'week' | 'month' | 'year';
 export interface Recurrence { every: number; unit: RecurrenceUnit; }
-export interface ListItem {
+export interface ListItem extends NearbyOrigin {
   id: number;
   product: Product;
   quantity: number;

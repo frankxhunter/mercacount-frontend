@@ -19,6 +19,7 @@ export class ItemsApi {
   async add(listId: number, _userId: number, n: NewItem) {
     const item = await firstValueFrom(this.http.post<ListItem>(apiUrl(`/lists/${listId}/items`), {
       productId: n.product.id,
+      nearbyCode: n.product.nearbyCode ?? undefined,
       quantity: n.quantity,
       kind: n.kind,
       recurrence: n.recurrence,
@@ -45,7 +46,7 @@ export class ItemsApi {
   /** Deshacer borrado: se vuelve a crear el artículo con los mismos datos. */
   async restore(listId: number, item: ListItem): Promise<void> {
     await this.add(listId, item.addedBy, {
-      product: item.product,
+      product: { ...item.product, nearbyCode: item.nearbyCode },
       quantity: item.quantity,
       kind: item.kind,
       recurrence: item.recurrence,

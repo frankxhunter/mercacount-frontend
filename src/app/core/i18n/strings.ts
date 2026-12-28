@@ -66,7 +66,7 @@ export const S = {
   help: {
     search: {
       title: 'Cómo buscar productos',
-      text: 'Toca un ejemplo para probarlo en las tiendas seleccionadas.',
+      text: 'Toca un ejemplo para probarlo. Si falta una coincidencia directa, buscamos en tiendas cercanas. También puedes ampliar la búsqueda al final de los resultados.',
       examples: [
         { label: 'Escribe solo el principio', query: 'lec' },
         { label: 'Indica el tamaño', query: 'arroz 1 kg' },
