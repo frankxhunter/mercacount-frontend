@@ -44,7 +44,6 @@ import { emailValid, passwordChecks } from './password-rules';
       @else if (error()) { <div class="mc-error-text mc-center" role="alert">{{ error() }}</div> }
 
       @if (googleEnabled) {
-        <div class="mc-center mc-muted">{{ t.or }}</div>
         <mc-google-access [register]="true" [disabled]="busy()" (pending)="googleBusy.set($event)" />
       }
       <div class="mc-center">{{ t.haveAccount }} <a class="mc-link" routerLink="/login" style="display:inline-block;min-height:44px;line-height:44px">{{ t.enter }}</a></div>

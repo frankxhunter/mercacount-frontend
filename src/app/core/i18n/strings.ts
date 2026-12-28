@@ -174,7 +174,7 @@ export const S = {
   recurring: { addNow: 'Añadir ya', addedNow: (n: string) => `En la lista ahora: ${n}`, empty: 'Sin recurrentes. Lo que se acaba cada mes, aquí no se te olvida.', next: (d: string) => `Próxima: ${d}` },
   auth: {
     loginTitle: 'Bienvenido de nuevo', loginSubtitle: 'Entra para ver qué falta en la nevera.', email: 'Email', password: 'Contraseña',
-    show: 'Mostrar', hide: 'Ocultar', enter: 'Entrar', or: 'o', google: 'Continuar con Google', firstTime: '¿Primera vez?', createAccount: 'Crear cuenta',
+    show: 'Mostrar', hide: 'Ocultar', enter: 'Entrar', google: 'Continuar con Google', firstTime: '¿Primera vez?', createAccount: 'Crear cuenta',
     unverifiedTitle: 'Confirma tu email para entrar', unverifiedText: 'Te enviamos un enlace al registrarte.', resend: 'Reenviar correo',
     registerTitle: 'Crea tu cuenta', registerSubtitle: 'Dos minutos y a repartir la compra.', haveAccount: '¿Ya tienes cuenta?',
     rules: ['8 a 20 caracteres', 'Una minúscula y una mayúscula', 'Un número', 'Un símbolo (el guion bajo no cuenta)', 'Sin espacios'],
