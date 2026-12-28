@@ -154,10 +154,11 @@ export const S = {
     storeTitle: 'Tiendas de la lista', storeText: 'Mercadona muestra el catálogo online de la zona de compra.',
   },
   invite: {
-    created: (n: string) => `¡Lista «${n}» creada!`, subtitle: 'Ahora invita a quien comparta la compra contigo.',
-    link: 'Enlace de invitación', copy: 'Copiar enlace', copied: 'Enlace copiado', share: 'Compartir…', dictate: 'O dicta el código',
-    expires: (n: number) => `Caduca en ${n} ${n === 1 ? 'día' : 'días'} y sirve para varias personas.`,
-    onlyYou: 'Solo tú, por ahora', goToList: 'Ir a la lista',
+    created: '¡Lista creada!', subtitle: 'Invita con el QR o el código',
+    qr: 'Código QR para unirse a la lista', showQr: 'Ver QR', hideQr: 'Ocultar QR',
+    copy: 'Copiar enlace', copied: 'Enlace copiado', share: 'Compartir',
+    expires: (n: number) => `Para varias personas · Caduca en ${n} ${n === 1 ? 'día' : 'días'}`,
+    goToList: 'Ir a la lista',
   },
   balances: {
     markAllPaid: 'Marcar todo como pagado',
