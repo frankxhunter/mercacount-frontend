@@ -9,21 +9,54 @@ import { GoogleSignIn } from './google-sign-in';
       @if (autoStart() && loading()) {
         <p class="mc-secondary mc-center" role="status">Cargando Google…</p>
       } @else if (!ready() && (!autoStart() || failed())) {
-        <button type="button" class="mc-btn-outline" (click)="show()" [disabled]="loading() || (!autoStart() && disabled())">
+        <button type="button" [class]="text() === 'signup_with' ? 'google-signup' : 'mc-btn-outline'"
+          (click)="show()" [disabled]="loading() || (!autoStart() && disabled())">
+          @if (text() === 'signup_with') {
+            <img src="assets/google.svg" width="20" height="20" alt="">
+          }
           {{ loading() ? 'Cargando Google…' : autoStart() ? 'Reintentar' : label }}
         </button>
       }
-      <div #target [class.centered]="autoStart()" [class.waiting]="autoStart() && disabled()" [attr.inert]="disabled() ? '' : null"></div>
+      <div #target [class.centered]="autoStart() || text() === 'signup_with'" [class.waiting]="autoStart() && disabled()" [attr.inert]="disabled() ? '' : null"></div>
       @if (failed()) { <p class="mc-error-text" role="alert">Google no está disponible. Vuelve a intentarlo.</p> }
     }
   `,
-  styles: ':host{display:block}.centered{display:flex;justify-content:center}.waiting{opacity:.5}',
+  styles: `
+    :host { display: block; }
+    .centered { display: flex; justify-content: center; }
+    .waiting { opacity: .5; }
+
+    .google-signup {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 320px;
+      margin-inline: auto;
+      min-height: 40px;
+      padding: 8px 12px;
+      border: 1px solid #747775;
+      border-radius: 4px;
+      background: #fff;
+      color: #1f1f1f;
+      font: 500 14px/20px Roboto, Arial, sans-serif;
+      letter-spacing: .25px;
+      cursor: pointer;
+    }
+    .google-signup:hover:enabled { background: #f8fafd; }
+    .google-signup:active:enabled { background: #e8f0fe; }
+    .google-signup:focus-visible { outline-color: #1a73e8; }
+    .google-signup:disabled { opacity: .6; cursor: default; }
+  `,
 })
 export class GoogleButton {
   protected readonly google = inject(GoogleSignIn);
   readonly disabled = input(false);
   readonly autoStart = input(false);
-  protected readonly label = S.auth.google;
+  protected get label() {
+    return this.text() === 'signup_with' ? 'Registrarse con Google' : S.auth.google;
+  }
   readonly text = input<'signin_with' | 'signup_with' | 'continue_with'>('continue_with');
   readonly credential = output<string>();
   protected readonly loading = signal(false);
