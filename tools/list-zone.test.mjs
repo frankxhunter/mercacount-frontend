@@ -208,5 +208,14 @@ for (const width of [320, 1280]) test('zona de viaje a ' + width, async t => {
   await page.goto(origin + '/lists/9/checkout');
   for (const product of products) await page.getByLabel('Precio en euros de ' + product.name).fill('1,25');
   assert.deepEqual(writes, []);
+  await page.goto(origin + '/profile');
+  await page.locator('#pc').waitFor();
+  assert.equal(await page.locator('#pc').inputValue(), '16002');
+  const saved = page.waitForResponse(r => r.url().endsWith('/api/me') && r.request().method() === 'PATCH');
+  await locate.click();
+  await saved;
+  assert.equal(await page.locator('#pc').inputValue(), '08204');
+  assert.deepEqual(writes, [{ postalCode: '08204' }]);
+  assert.equal(list.zone.postalCode, '16002');
   assert.deepEqual(errors, []);
 });

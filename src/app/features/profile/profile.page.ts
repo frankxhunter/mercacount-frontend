@@ -1,3 +1,4 @@
+import { PostalInput } from '../../shared/postal-input';
 import { BranchPicker } from '../catalog/branch-picker';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -20,7 +21,7 @@ declare const APP_VERSION: string;
 /** Perfil: nombre visible, código postal (con aviso del catálogo), tema y cerrar sesión. */
 @Component({
   selector: 'mc-profile-page',
-  imports: [BranchPicker, IonContent, IonIcon, IonModal, RouterLink, FormsModule, McSegment, McSkeletons, McState, GoogleButton],
+  imports: [PostalInput, BranchPicker, IonContent, IonIcon, IonModal, RouterLink, FormsModule, McSegment, McSkeletons, McState, GoogleButton],
   styles: `.integration { color:var(--mc-text); min-height:64px; }
     .version { display:block; text-align:center; font-size:12px; line-height:1.5; user-select:text; }
     .integration ion-icon { font-size:21px; color:var(--mc-accent); }
@@ -60,7 +61,7 @@ declare const APP_VERSION: string;
 
         <div class="mc-field">
           <label for="pc">{{ t.postal }}</label>
-          <input id="pc" class="mc-input" inputmode="numeric" maxlength="5" autocomplete="postal-code" [ngModel]="postal()" (ngModelChange)="postal.set(digits($event))" name="pc" (blur)="savePostal()" (keydown.enter)="savePostal()" />
+          <mc-postal-input fieldId="pc" autocomplete="postal-code" [(postal)]="postal" (commit)="savePostal()" />
           <span class="mc-secondary">{{ t.postalHelp }}</span>
           @if (postalError()) { <span class="mc-error-text" role="alert">{{ postalError() }}</span> }
           @if (catalogPreparing()) { <div class="mc-info-card alt" role="status">{{ t.catalogPreparing }}</div> }
@@ -168,7 +169,6 @@ export class ProfilePage implements OnInit {
   protected googlePassword = '';
 
   ngOnInit() { this.load(); }
-  digits(v: string) { return (v ?? '').replace(/\D/g, '').slice(0, 5); }
 
   async load() {
     this.loading.set(true); this.error.set('');
@@ -195,9 +195,9 @@ export class ProfilePage implements OnInit {
 
   async savePostal() {
     const p = this.postal();
+    this.postalError.set('');
     if (p === (this.me()?.postalCode ?? '')) return;
     if (p.length !== 5) { this.postalError.set(S.errors.postalInvalid); return; }
-    this.postalError.set('');
     try { await this.meSvc.update({ postalCode: p }); this.toast.show(S.profile.saved); this.checkCatalog(); }
     catch (e) { this.postalError.set(e instanceof ApiError ? (e.kind === 'catalog-loading' ? S.errors.catalogDown : e.status === 400 && e.userMessage === S.common.generic ? S.errors.postalInvalid : e.userMessage) : S.common.generic); }
   }
