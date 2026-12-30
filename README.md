@@ -3,6 +3,10 @@
 Angular 22 + Ionic 9 + Capacitor 9 (standalone components y signals). Web, PWA y Android con una sola base de código.
 Plan de desarrollo: `docs/plan-frontend.md`. Referencia de la API del backend: `API.md` del repositorio del backend (ver `docs/backend/LEEME.md`).
 
+## Pruebas visuales
+
+Tras `npm run build:prod`, ejecuta `UI_SHOTS=/tmp/mercacount-ui node --test tools/redesign.test.mjs` con Chrome y Playwright. Admite `PLAYWRIGHT_MODULE` y `CHROME_BIN`. Genera capturas de la primera lista, detalle, comparación y cierre en ambos temas a 320, 390, 768 y 1280 px. Usa datos simulados. Las fuentes y sus licencias están en `src/assets/fonts`. La compilación es independiente de la landing.
+
 ## Comparar precios
 
 En una lista con artículos activos pulsa «Comparar precios». Los totales incluyen únicamente los artículos de «Comparados». A la izquierda aparece el producto de tu lista y a la derecha la alternativa. «Sustituir» te permite revisar y confirmar ese cambio. Toca la tarjeta para ver el precio por medida, cambiar de alternativa o elegir «Seleccionar varios». Así puedes marcar más productos y confirmar los cambios juntos.

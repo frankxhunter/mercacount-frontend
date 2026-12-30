@@ -17,6 +17,12 @@ import { McTile } from '../../shared/components';
   selector: 'mc-new-list-page',
   imports: [IonContent, FormsModule, RouterLink, McTile, StoreSelector, ListEmojiPicker, ListZone],
   styles: `
+    /* Keep the scrollable form below the status bar when the keyboard opens. */
+    ion-content::part(scroll) { top: env(safe-area-inset-top); }
+    .mc-page { padding-top: 22px; }
+    @media (max-height: 560px) {
+      .mc-page { padding-block: 6px 12px; gap: 8px; }
+    }
     .emoji-button { display: inline-flex; flex: none; padding: 0; background: transparent; border-radius: 12px; cursor: pointer; }
   `,
   template: `<ion-content>

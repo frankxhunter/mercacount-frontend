@@ -11,7 +11,7 @@ import { IonIcon } from '@ionic/angular';
     @if (hint()) { <p class="mc-secondary">{{ hint() }}</p> }
     @if (actionLabel()) { <button type="button" class="mc-pill-button" (click)="action.emit()">{{ actionLabel() }}</button> }
   </div>`,
-  styles: `ion-icon{font-size:40px;color:var(--mc-text-muted)}`,
+  styles: `ion-icon{font-size:32px;color:var(--mc-accent);padding:14px;background:var(--mc-surface-2);border-radius:50%}`,
 })
 export class McState {
   icon = input('');

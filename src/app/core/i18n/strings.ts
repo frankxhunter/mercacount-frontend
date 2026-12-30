@@ -120,7 +120,7 @@ export const S = {
     tabs: ['Lista', 'Recurrentes', 'Pedidos', 'Saldos'],
     mine: 'Mis artículos', total: 'Total lista', now: 'En la lista ahora',
     addProduct: 'Añadir producto', checkout: 'Cerrar compra',
-    once: 'puntual', addedBy: (name: string, qty: number) => `Añadido por ${name} · x${qty}`,
+    once: 'puntual', addedBy: (name: string, qty: number) => `${name} · ×${qty}`,
     menu: { settings: 'Configuración de la lista', members: 'Miembros e invitaciones', rename: 'Renombrar lista', leave: 'Salir de la lista', delete: 'Borrar lista' },
     searchPlaceholder: 'Filtrar artículos…',
     removed: (name: string) => `Quitado: ${name}`,
@@ -174,7 +174,7 @@ export const S = {
   orders: { empty: 'Todavía no hay pedidos. Cierra una compra y aparecerá aquí.', paidBy: (n: string) => `Pagó ${n}`, byPerson: 'Por persona', byOrder: 'Por pedido', subtotal: 'Subtotal', shipping: 'Envío' },
   recurring: { addNow: 'Añadir ya', addedNow: (n: string) => `En la lista ahora: ${n}`, empty: 'Sin recurrentes. Lo que se acaba cada mes, aquí no se te olvida.', next: (d: string) => `Próxima: ${d}` },
   auth: {
-    loginTitle: 'Bienvenido de nuevo', loginSubtitle: 'Entra para ver qué falta en la nevera.', email: 'Email', password: 'Contraseña',
+    loginSubtitle: 'Entra para ver qué falta en la nevera.', email: 'Email', password: 'Contraseña',
     show: 'Mostrar', hide: 'Ocultar', enter: 'Entrar', google: 'Continuar con Google', firstTime: '¿Primera vez?', createAccount: 'Crear cuenta',
     unverifiedTitle: 'Confirma tu email para entrar', unverifiedText: 'Te enviamos un enlace al registrarte.', resend: 'Reenviar correo',
     registerTitle: 'Crea tu cuenta', registerSubtitle: 'Dos minutos y a repartir la compra.', haveAccount: '¿Ya tienes cuenta?',

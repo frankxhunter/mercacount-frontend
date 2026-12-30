@@ -18,7 +18,7 @@ import { CentsPipe } from '../pipes/cents.pipe';
     </div>
     <mc-stepper class="compact" [(value)]="quantity" [disabled]="!checked()" />
     <span class="sub" [class.off]="!checked()">{{ checked() && unitCents() ? (unitCents() * quantity() | cents) : '—' }}</span>`,
-  styles: `:host{display:flex;align-items:center;gap:10px;padding:12px;background:var(--mc-surface);border-radius:14px;box-sizing:border-box}
+  styles: `:host{display:flex;align-items:center;gap:10px;padding:12px;background:var(--mc-surface);border-radius:var(--mc-radius-card);box-sizing:border-box}
     .box{flex:none;width:44px;height:44px;margin:-10px;padding:10px;background:none;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
     .box::before{content:'';position:absolute}
     .box ion-icon,.box{color:var(--mc-on-accent)}
@@ -28,11 +28,11 @@ import { CentsPipe } from '../pipes/cents.pipe';
     .box ion-icon{position:relative;z-index:1;font-size:18px}
     .text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
     .off{opacity:.5}
-    .sub{min-width:64px;text-align:right;font:700 15px var(--mc-font)}
+    .sub{white-space:nowrap;min-width:64px;text-align:right;font:800 16px var(--mc-font);font-variant-numeric:tabular-nums}
     @media(max-width:520px){
       :host{display:grid;grid-template-columns:24px 48px minmax(0,1fr) auto}
       .text{grid-column:3/-1}
-      mc-stepper{grid-column:3;justify-self:start}
+      mc-stepper{grid-column:2/4;justify-self:start}
       .sub{grid-column:4}
     }`,
 })

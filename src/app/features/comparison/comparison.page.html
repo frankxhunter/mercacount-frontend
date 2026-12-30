@@ -24,7 +24,19 @@
         }
         @if (r.diaPartial) { <p class="hint" role="status">No se han podido consultar todos los precios de Dia. Puedes actualizar desde Opciones.</p> }
         @if (r.compared || r.totals) {
-          <section class="mc-info-card totals" aria-live="polite">
+          <section class="mc-info-card totals mc-ticket" aria-live="polite">
+            @if (r.compared) {
+              <div class="pair">
+                <div>Tu selección<strong>{{ r.originalCents | cents }}</strong></div>
+                <div>Mejor precio<strong>{{ r.optimizedCents | cents }}</strong></div>
+              </div>
+              <div class="saving">
+                @if (r.originalCents > r.optimizedCents) {
+                  Ahorro posible · {{ r.originalCents - r.optimizedCents | cents }}
+                } @else if (r.originalCents === r.optimizedCents) { Tu selección ya tiene el mejor precio }
+                @else { Sobrecoste · {{ r.optimizedCents - r.originalCents | cents }} }
+              </div>
+            } @else { <p>{{ t.noPrice }}</p> }
             <div class="stores">
               @for (store of totals(); track store.value) {
                 <div class="store">
@@ -50,7 +62,7 @@
             @if (r.compared) {
               <details class="mix">
                 <summary>
-                  <span class="grow">{{ split().length > 1 ? t.combined : t.bestPrice }}</span><b>{{ r.optimizedCents | cents }}</b>
+                  <span class="grow">Ver desglose por tienda</span>
                   <ion-icon name="chevron-down" aria-hidden="true" />
                 </summary>
                 <p>{{ t.optimizedHint }} Solo se incluyen artículos comparados. Se respetan tus alternativas elegidas.</p>
@@ -59,7 +71,7 @@
                 }
                 @if (r.originalCents > r.optimizedCents) {
                   <p class="good">Ahorrarías {{ r.originalCents - r.optimizedCents | cents }} ({{ percent(r.originalCents - r.optimizedCents, r.originalCents) }}) frente a tu selección.</p>
-                } @else { <p>Tu selección ya tiene el precio más bajo.</p> }
+                }
               </details>
             }
           </section>
@@ -125,6 +137,7 @@
                   <mc-tile [store]="original.product.store" [productId]="original.product.id" [src]="original.product.imageUrl" [name]="original.product.name" [size]="44" />
                   <div class="grow pending-row">
                     <strong>{{ original.product.name }}</strong>
+                    <div class="mc-secondary">{{ original.totalCents ? (original.totalCents | cents) : 'Sin precio' }}</div>
                     @if (stores().length > 2 && line.match.status !== 'unknownSize' && line.match.status !== 'unavailable') {
                       <button class="mc-link row-toggle" [attr.aria-expanded]="open" (click)="expanded.set(open ? null : line.itemId)">
                         Alternativas · {{ covered(line) }} de {{ destinations(line).length }}

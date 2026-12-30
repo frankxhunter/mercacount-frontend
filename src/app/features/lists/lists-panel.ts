@@ -16,13 +16,19 @@ import { McCardRow, McFab, McLogo, McSheet, McSkeletons, McState, McTile } from 
   selector: 'mc-lists-panel',
   imports: [IonIcon, FormsModule, McCardRow, McTile, McLogo, McSkeletons, McState, McSheet, McFab],
   template: `<div class="wrap" [class.side]="inSidePanel()">
-    <div class="mc-stack">
+    <div class="mc-stack" [class.first]="first()">
       <div><mc-logo variant="wordmark" [height]="34" /></div>
-      <p class="mc-muted" style="margin:-6px 0 0">{{ t.tagline }}</p>
+      @if (!first()) { <p class="mc-muted" style="margin:-6px 0 0">{{ t.tagline }}</p> }
 
       @if (loading()) { <mc-skeletons [count]="3" /> }
       @else if (error()) { <mc-state icon="alert-circle-outline" [message]="error()" [actionLabel]="common.retry" (action)="load()" /> }
-      @else if (lists().length === 0) { <mc-state icon="basket-outline" [message]="t.empty" /> }
+      @else if (lists().length === 0 && !first()) { <mc-state icon="basket-outline" [message]="t.empty" /> }
+      @else if (first()) {
+        <img class="mc-basket" src="assets/brand/basket-240.webp" srcset="assets/brand/basket-480.webp 2x" width="240" height="240" alt="" />
+        <h1 class="mc-welcome">Tu primera lista <span>empieza aquí</span></h1>
+        <p>Crea una lista para casa e invita a quien haga la compra contigo.</p>
+        <button type="button" class="mc-btn-primary" (click)="create()"><span aria-hidden="true">+</span> Crear lista</button>
+      }
       @else {
         <div class="mc-stack-12">
           @for (l of lists(); track l.id) {
@@ -38,7 +44,7 @@ import { McCardRow, McFab, McLogo, McSheet, McSkeletons, McState, McTile } from 
       <div class="mc-center"><button type="button" class="mc-link" style="min-height:44px" (click)="joinOpen.set(true)">{{ t.join }}</button></div>
     </div>
   </div>
-  @if (inSidePanel()) { <mc-fab [label]="t.newList" (pressed)="create()" /> }
+  @if (inSidePanel() && !first() && layout.url() !== '/lists/new') { <mc-fab [label]="t.newList" (pressed)="create()" /> }
 
   <mc-sheet [open]="joinOpen()" [initial]="0.5" (closed)="joinOpen.set(false)">
     <h2 class="mc-sheet-title">{{ t.join }}</h2>
@@ -50,6 +56,8 @@ import { McCardRow, McFab, McLogo, McSheet, McSkeletons, McState, McTile } from 
     <button type="button" class="mc-btn-primary" [disabled]="!code() || joining()" (click)="join()">{{ t.joinButton }}</button>
   </mc-sheet>`,
   styles: `.wrap{padding:calc(22px + env(safe-area-inset-top)) 16px 110px;max-width:640px;margin:0 auto}
+    .first{text-align:center;max-width:380px;margin:2dvh auto 0;gap:clamp(10px,2.4dvh,24px)}
+    .first p{max-width:30ch;margin:0 auto;line-height:1.45}
     .wrap.side{padding-top:22px}
     mc-card-row.active{background:var(--mc-surface-2)}`,
 })
@@ -74,11 +82,16 @@ export class ListsPanel implements OnInit {
     effect(() => { this.layout.url(); if (this.inSidePanel() && !this.loading()) this.load(true); });
   }
 
+  first() { return (!this.inSidePanel() || this.layout.url().split('?')[0] === '/lists') && !this.loading() && !this.error() && !this.lists().length; }
   ngOnInit() { this.load(); }
 
   async load(silent = false) {
     if (!silent) { this.loading.set(true); this.error.set(''); }
-    try { this.lists.set(await this.api.list()); this.error.set(''); }
+    try {
+      this.lists.set(await this.api.list());
+      if (this.inSidePanel()) this.layout.emptyPanel.set(!this.lists().length);
+      this.error.set('');
+    }
     catch (e) { if (!silent) this.error.set(e instanceof ApiError ? e.userMessage : S.common.generic); }
     finally { this.loading.set(false); }
   }

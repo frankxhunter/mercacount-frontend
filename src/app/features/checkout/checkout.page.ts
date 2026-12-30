@@ -27,7 +27,7 @@ interface Line { item: ListItem; checked: boolean; quantity: number; receipt?: s
       <ion-buttons slot="start"><ion-back-button [defaultHref]="'/lists/' + id()" text="Lista" icon="chevron-back" style="--color:var(--mc-accent);font-weight:700;text-transform:none"></ion-back-button></ion-buttons>
     </ion-toolbar></ion-header>
     <ion-content>
-      <div class="mc-page" style="padding-top:8px;padding-bottom:140px">
+      <div class="mc-page" style="padding-top:8px">
         <div class="mc-stack-12">
           <h1 class="mc-title-24">{{ t.title }}</h1>
           <p class="mc-muted" style="margin:0">{{ t.subtitle }}</p>
@@ -36,7 +36,7 @@ interface Line { item: ListItem; checked: boolean; quantity: number; receipt?: s
         @else if (error()) { <mc-state icon="alert-circle-outline" [message]="error()" [actionLabel]="common.retry" (action)="load()" /> }
         @else if (lines().length === 0) { <mc-state icon="basket-outline" [message]="lists.itemsEmpty" /> }
         @else {
-          <div class="mc-stack-12">
+          <div class="receipt">
             @for (l of lines(); track l.item.id; let i = $index) {
               <mc-check-row [store]="l.item.product.store" [productId]="l.item.product.id" [imageUrl]="l.item.product.imageUrl" [name]="l.item.product.name + ' · ' + storeLabel(l.item.product.store)" [unitCents]="price(l)"
                 [checked]="l.checked" (checkedChange)="patch(i, { checked: $event })" [quantity]="l.quantity" (quantityChange)="patch(i, { quantity: $event })" />
@@ -75,8 +75,9 @@ interface Line { item: ListItem; checked: boolean; quantity: number; receipt?: s
 
     @if (!loading() && !error() && lines().length) {
       <div class="bar">
+        @if (blocker(); as reason) { <div role="status" class="reason">{{ reason }}</div> }
         <div><div class="mc-summary-label">{{ missingPrice() ? 'Total parcial' : t.total }}</div><div class="total">{{ totalCents() | cents }}</div></div>
-        <button type="button" class="mc-btn-primary" style="width:auto;flex:1;max-width:240px" [disabled]="busy() || missingPrice() || !anyChecked() || !purchaseDate()" (click)="confirm()">{{ t.confirm }}</button>
+        <button type="button" class="mc-btn-primary" style="width:auto;flex:1;max-width:240px" [disabled]="busy() || !!blocker()" (click)="confirm()">{{ t.confirm }}</button>
       </div>
     }
 
@@ -104,8 +105,12 @@ interface Line { item: ListItem; checked: boolean; quantity: number; receipt?: s
       }
     }
     .pays{text-align:left;border:0;width:100%;color:var(--mc-text);font-family:var(--mc-font);cursor:pointer;min-height:56px;box-sizing:border-box}
-    .bar{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--mc-bg);border-top:1px solid var(--mc-divider)}
-    .total{font-size:22px;font-weight:700}
+    .receipt { background:var(--mc-surface); border:1px solid var(--mc-text-muted); border-radius:var(--mc-radius-card); }
+    .receipt label { padding:0 12px 12px; }
+    .receipt mc-check-row:not(:first-child) { border-top:1px dashed var(--mc-text-muted); border-top-left-radius:0; border-top-right-radius:0; }
+    .reason { width:100%; font-size:14px; text-align:center; font-weight:700; }
+    .bar{flex:none;flex-wrap:wrap;display:flex;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px max(16px,50% - 304px) calc(12px + env(safe-area-inset-bottom));background:var(--mc-bg);border-top:1px solid var(--mc-divider)}
+    .total{white-space:nowrap;font:800 24px var(--mc-display);font-variant-numeric:tabular-nums}
     .pick{background:none;border:0;min-height:48px;color:var(--mc-text);font-family:var(--mc-font);cursor:pointer;width:100%;border-radius:12px;padding:4px 8px}
     .pick.on{background:var(--mc-surface-2)}`,
 })
@@ -139,6 +144,13 @@ export class CheckoutPage implements OnInit {
     return /^\d{1,7}([.,]\d{1,2})?$/.test(raw) ? centsFromEuros(raw) : 0;
   }
   missingPrice = computed(() => this.lines().some(l => l.checked && !this.price(l)));
+  blocker = computed(() => {
+    if (!this.anyChecked()) return 'Marca algún artículo para cerrar la compra.';
+    if (this.missingPrice()) return 'Completa los precios de los artículos marcados.';
+    if (!this.purchaseDate()) return 'Elige la fecha de compra.';
+    if (this.payerId() == null) return 'Elige quién ha pagado.';
+    return '';
+  });
   /** Total = líneas marcadas + envío. Solo para mostrar: el backend recalcula al guardar. */
   totalCents = computed(() => this.lines().filter((l) => l.checked).reduce((s, l) => s + l.quantity * this.price(l), 0) + this.shippingCents());
 
@@ -159,7 +171,7 @@ export class CheckoutPage implements OnInit {
   patch(i: number, p: Partial<Line>) { this.lines.update((ls) => ls.map((l, idx) => (idx === i ? { ...l, ...p } : l))); }
 
   async confirm() {
-    if (this.missingPrice() || !this.purchaseDate() || !this.anyChecked() || this.payerId() == null) return;
+    if (this.busy() || this.blocker()) return;
     this.busy.set(true); this.error2.set('');
     try {
       await this.ordersApi.create(Number(this.id()), {
@@ -167,7 +179,7 @@ export class CheckoutPage implements OnInit {
         lines: this.lines().filter((l) => l.checked).map((l) => ({ itemId: l.item.id, quantity: l.quantity, unitPriceCents: l.receipt?.trim() ? this.price(l) : undefined })),
       });
       await this.router.navigate(['/lists', this.id()], { queryParams: { tab: 'pedidos' }, replaceUrl: true });
-      this.toast.show(S.checkout.saved);
+      this.toast.show(S.checkout.saved, { purchase: true });
     } catch (e) { this.error2.set(e instanceof ApiError ? e.userMessage : S.common.generic); }
     finally { this.busy.set(false); }
   }

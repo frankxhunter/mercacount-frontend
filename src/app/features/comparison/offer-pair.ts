@@ -34,9 +34,9 @@ import { offerSize } from './offer-size';
     .offer { overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 8px; }
     .pack { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
     mc-tile { z-index: 1; }
-    b { font-size: 17px; font-weight: 800; }
+    b { white-space:nowrap; font-size: 17px; font-weight: 800; }
     .good { color: var(--mc-positive); }
-    strong { flex: 1; font-size: 14px; line-height: 1.3; }
+    strong { flex: 1; font-size: 16px; line-height: 1.3; }
     span { display: block; font-size: 13px; color: var(--mc-text-muted); }
     ion-icon { margin-top: 13px; font-size: 24px; color: var(--mc-text-muted); }
     @media (max-width: 360px) {

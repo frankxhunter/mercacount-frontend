@@ -11,7 +11,7 @@ import { IonIcon } from '@ionic/angular';
   styles: `:host{display:inline-flex;align-items:center;gap:8px}
     button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--mc-accent);background:transparent;color:var(--mc-accent);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;padding:0}
     button:disabled{opacity:.4;cursor:not-allowed}
-    .v{min-width:28px;text-align:center;font:700 18px var(--mc-font)}
+    .v{min-width:28px;text-align:center;font:800 18px var(--mc-display);font-variant-numeric:tabular-nums}
     :host(.compact){gap:2px}
     :host(.compact) button{width:28px;height:28px;position:relative;font-size:16px}
     :host(.compact) button::after{content:'';position:absolute;inset:-8px}

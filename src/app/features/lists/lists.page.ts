@@ -11,10 +11,15 @@ import { ListsPanel } from './lists-panel';
   selector: 'mc-lists-page',
   imports: [IonContent, ListsPanel, McFab, McState],
   template: `<ion-content>
-      @if (layout.wide()) { <div class="mc-page" style="justify-content:center"><mc-state icon="basket-outline" [message]="t.pickOne" /></div> }
+      @if (layout.wide()) { <div class="mc-page" style="justify-content:center">
+        @if (layout.emptyPanel()) {
+          <h1 class="mc-welcome">Compara más. <span>Gasta menos.</span></h1>
+          <p class="mc-center">Añade productos a tu lista y compara precios entre supermercados.</p>
+        } @else { <mc-state icon="basket-outline" [message]="t.pickOne" /> }
+      </div> }
       @else { <mc-lists-panel /> }
     </ion-content>
-    @if (!layout.wide()) { <mc-fab [label]="t.newList" [withTabs]="true" (pressed)="router.navigate(['/lists/new'])" /> }`,
+    @if (!layout.wide() && panel && !panel.first()) { <mc-fab [label]="t.newList" [withTabs]="true" (pressed)="router.navigate(['/lists/new'])" /> }`,
 })
 export class ListsPage implements ViewWillEnter {
   protected readonly t = S.lists;

@@ -58,10 +58,6 @@
               }
             ],
             "styles": [
-              "node_modules/@fontsource/nunito/400.css",
-              "node_modules/@fontsource/nunito/600.css",
-              "node_modules/@fontsource/nunito/700.css",
-              "node_modules/@fontsource/nunito/800.css",
               "node_modules/@ionic/angular/css/core.css",
               "node_modules/@ionic/angular/css/normalize.css",
               "node_modules/@ionic/angular/css/structure.css",

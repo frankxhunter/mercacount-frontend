@@ -15,6 +15,7 @@ export class LayoutService {
 
   readonly wide = signal(innerWidth >= WIDE_MIN);
   readonly url = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map(() => this.router.url)), { initialValue: this.router.url });
+  readonly emptyPanel = signal(false);
   readonly panelVisible = computed(() => this.wide() && this.auth.loggedIn() && /^\/lists(\/|\?|$)/.test(this.url()));
   /** id de la lista abierta, para resaltarla en el panel. */
   readonly activeListId = computed(() => { const m = /^\/lists\/(\d+)/.exec(this.url()); return m ? Number(m[1]) : null; });

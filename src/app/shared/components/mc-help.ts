@@ -31,7 +31,7 @@ import { S } from '../../core/i18n/strings';
     </ion-popover>`,
   styles: `
     :host { display:inline-flex; vertical-align:middle; flex:none; }
-    button[aria-haspopup] { display:grid; place-items:center; width:36px; height:36px; padding:0; border:0;
+    button[aria-haspopup] { display:grid; place-items:center; width:44px; height:44px; margin-block:-4px; padding:0; border:0;
       border-radius:50%; background:transparent; color:var(--mc-accent); cursor:pointer; }
     button:active, button:focus-visible { background:var(--mc-surface-2); }
     button svg { pointer-events:none; }

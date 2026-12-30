@@ -15,10 +15,10 @@ import { GoogleAccess } from './google-access';
   imports: [IonContent, FormsModule, RouterLink, McLogo, GoogleAccess],
   template: `<ion-content>
     <div class="mc-page" style="max-width:420px">
-      <div class="mc-center" style="margin-top:12px"><mc-logo variant="symbol" [height]="72" /></div>
+      <div class="mc-center" style="margin-top:12px">@if (!error() && !unverified()) { <img class="mc-basket" style="width:min(130px,16dvh)" src="assets/brand/basket-240.webp" srcset="assets/brand/basket-480.webp 2x" width="240" height="240" alt="" /> }</div>
       <div class="mc-center"><mc-logo variant="wordmark" [width]="220" /></div>
       <div class="mc-stack-12 mc-center">
-        <h1 class="mc-title-26">{{ t.loginTitle }}</h1>
+        <h1 class="mc-welcome">Bienvenido <span>de nuevo</span></h1>
         <p class="mc-muted" style="margin:0">{{ t.loginSubtitle }}</p>
       </div>
 

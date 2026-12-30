@@ -6,7 +6,7 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#141B2E">
+  <meta name="theme-color" content="#101935">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
@@ -20,7 +20,7 @@
       var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.classList.toggle('ion-palette-dark', dark);
       document.documentElement.classList.toggle('mc-light', !dark);
-      document.querySelector('meta[name="theme-color"]').content = dark ? '#141B2E' : '#FFF6EC';
+      document.querySelector('meta[name="theme-color"]').content = dark ? '#101935' : '#FFF8E9';
     } catch (e) {}
   </script>
 </head>

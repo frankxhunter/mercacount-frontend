@@ -32,7 +32,8 @@ main {
 
 h1 {
   margin: 0 0 1rem;
-  font-weight: 900;
+  font: 800 2rem var(--mc-display);
+  letter-spacing: -.045em;
   line-height: 1.08;
   font-size: clamp(2rem, 6vw, 4.5rem);
   text-wrap: balance;
@@ -51,6 +52,8 @@ p, li, dd {
 }
 
 .shopping-summary {
+  background: var(--mc-highlight);
+  color: var(--mc-ink);
   margin: 0;
   padding: 1.5rem;
   border: 1px solid currentColor;

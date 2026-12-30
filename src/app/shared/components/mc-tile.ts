@@ -39,7 +39,7 @@ import { IonIcon, IonModal } from '@ionic/angular';
     .thumbnail,.thumbnail img{display:block;width:100%;height:100%;object-fit:cover}
     .thumbnail{overflow:hidden;padding:0;background:transparent;cursor:zoom-in;border-radius:inherit}
     .thumbnail:focus-visible{outline-offset:-2px}
-    .initial{font-size:20px;font-weight:800;color:var(--mc-accent)}
+    .initial{font:800 21px var(--mc-display);color:var(--mc-ink);background:var(--tile-color,#b6dcfb);display:grid;place-items:center;width:100%;height:100%;border-radius:inherit}
     .viewer{display:flex;flex-direction:column;color:var(--mc-text)}
     header{display:flex;align-items:center;gap:12px;padding:6px 6px 6px 16px}
     header span{flex:1;overflow-wrap:anywhere}

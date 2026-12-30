@@ -1,7 +1,7 @@
 import { Component, input, model } from '@angular/core';
 import { IonSegment, IonSegmentButton, IonLabel } from '@ionic/angular';
 
-/** Control segmentado sobre ion-segment. Fondo surface, radio 10; activo: segment-active, radio 8, peso 700. */
+/** Control segmentado sobre ion-segment. */
 @Component({
   selector: 'mc-segment',
   imports: [IonSegment, IonSegmentButton, IonLabel],
@@ -13,12 +13,12 @@ import { IonSegment, IonSegmentButton, IonLabel } from '@ionic/angular';
         } @else { <ion-label>{{ o.label }}</ion-label> }
       </ion-segment-button>
     }</ion-segment>`,
-  styles: `ion-segment{--background:var(--mc-surface);background:var(--mc-surface);border-radius:10px;padding:3px;min-height:44px}
-    ion-segment-button{--background:transparent;--background-checked:var(--mc-segment-active);--indicator-color:transparent;--color:var(--mc-text-muted);--color-checked:var(--mc-text);--border-radius:8px;--indicator-box-shadow:none;min-height:38px;min-width:0;--padding-start:2px;--padding-end:2px;font:400 13px var(--mc-font);text-transform:none;letter-spacing:0;margin:0}
-    ion-segment-button::part(indicator-background){border-radius:8px}
+  styles: `ion-segment{--background:var(--mc-surface-2);background:var(--mc-surface-2);border-radius:28px;padding:3px;min-height:44px}
+    ion-segment-button{flex:1 1 auto;--background:transparent;--background-checked:var(--mc-segment-active);--indicator-color:transparent;--color:var(--mc-text-muted);--color-checked:var(--mc-bg);--border-radius:26px;--indicator-box-shadow:none;min-height:44px;min-width:0;--padding-start:2px;--padding-end:2px;font:600 13px var(--mc-font);text-transform:none;letter-spacing:0;margin:0}
+    ion-segment-button::part(indicator-background){border-radius:26px}
     ion-segment-button.segment-button-checked{font-weight:700}
     img{object-fit:contain}
-    ion-label{font-size:13px;overflow:visible;text-overflow:clip}`,
+    ion-label{font-size:clamp(11px,3.4vw,14px);overflow:visible;text-overflow:clip}`,
 })
 export class McSegment {
   options = input.required<{ value: string; label: string; logo?: string }[]>();

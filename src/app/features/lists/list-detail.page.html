@@ -9,7 +9,7 @@
 </ion-header>
 
 <ion-content>
-  <div class="mc-page mc-page--with-fab" style="padding-top:8px">
+  <div class="mc-page" [class.mc-page--with-fab]="current() === 'recurrentes'" style="padding-top:8px">
     @if (loading()) { <mc-skeletons [count]="4" /> }
     @else if (error()) { <mc-state icon="alert-circle-outline" [message]="error()" [actionLabel]="s.common.retry" (action)="load()" /> }
     @else if (list(); as l) {
@@ -22,31 +22,38 @@
         <mc-avatar-row [members]="members()" />
       </div>
 
-      <button class="mc-link" type="button" (click)="changeStore()">{{ storeLabel(l.defaultStore) }} @if (l.zone) { · {{ l.zone.postalCode }} } @else { · Elige código postal } ▾</button>
+      <button class="mc-link zone" type="button" (click)="changeStore()">{{ storeLabel(l.defaultStore) }} @if (l.zone) { · {{ l.zone.postalCode }} } @else { · Elige código postal } ▾</button>
       <mc-segment [options]="options" [value]="current()" (valueChange)="go($event)" ariaLabel="Secciones de la lista" />
 
       @switch (current()) {
         @case ('lista') {
-          <div class="summary">
-            <div><div class="mc-summary-label">{{ t.mine }}<mc-help topic="mine" /></div><div class="mc-amount">{{ mineCents() | cents }}</div></div>
-            <div class="r"><div class="mc-summary-label">{{ t.total }}</div><div class="mc-amount">{{ totalCents() | cents }}</div></div>
-          </div>
-          @if (active().length < activeAll().length) {
-            <div class="mc-secondary">Total parcial · Faltan precios en {{ activeAll().length - active().length }} artículos.</div>
-          }
-          @if (activeAll().length) {
-            <button type="button" class="mc-pill-button" (click)="compare()">
-              {{ s.comparison.title }}
-            </button>
-          }
+          @let missing = activeAll().length - active().length;
+          <section class="summary mc-ticket">
+            <div>
+              <div class="mc-summary-label">{{ t.mine }}<mc-help topic="mine" /></div>
+              <div class="mc-amount">{{ mineCents() | cents }}</div>
+            </div>
+            <div class="r">
+              <div class="mc-summary-label">{{ missing ? 'Total parcial' : t.total }}</div>
+              <div class="mc-amount">{{ totalCents() | cents }}</div>
+            </div>
+            @if (missing) {
+              <div class="mc-secondary">{{ missing === 1 ? 'Falta 1 precio' : 'Faltan ' + missing + ' precios' }}</div>
+            }
+            @if (activeAll().length) {
+              <button type="button" (click)="compare()">{{ s.comparison.title }} <span aria-hidden="true">→</span></button>
+            }
+          </section>
           @if (searching()) {
             <input class="mc-input" type="search" [ngModel]="filter()" (ngModelChange)="filter.set($event)" name="filter" [placeholder]="t.searchPlaceholder" aria-label="Filtrar artículos" />
           }
           <p class="mc-section-label">{{ t.now }}</p>
           @if (activeAll().length === 0) {
             <mc-state icon="basket-outline" [message]="s.lists.itemsEmpty" />
+          } @else if (!shown().length) {
+            <mc-state message="No hay artículos que coincidan con tu búsqueda." />
           } @else {
-            <div class="mc-stack-12">
+            <div class="products">
               @for (i of shown(); track i.id) {
                 <ion-item-sliding (ionSwipe)="removeItem(i)">
                   <ion-item lines="none">
@@ -67,7 +74,7 @@
         @case ('recurrentes') {
           @if (recurring().length === 0) { <mc-state icon="repeat-outline" [message]="s.recurring.empty" /> }
           @else {
-            <div class="mc-stack-12">
+            <div class="products">
               @for (i of recurring(); track i.id) {
                 <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="editing.set(i)" (keydown.enter)="editing.set(i)">
                   <mc-tile slot="start" [store]="i.product.store" [productId]="i.product.id" [src]="i.product.imageUrl" [name]="i.product.name" />
@@ -85,7 +92,7 @@
           @if (tabLoading()) { <mc-skeletons [count]="3" /> }
           @else if (orders().length === 0) { <mc-state icon="basket-outline" [message]="s.orders.empty" /> }
           @else {
-            <div class="mc-stack-12">
+            <div class="products receipts">
               @for (o of orders(); track o.id) {
                 <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="openOrder.set(o)" (keydown.enter)="openOrder.set(o)">
                   <span class="mc-row-title">{{ date(o.purchaseDate ?? o.createdAt) }}</span>
@@ -137,8 +144,13 @@
 </ion-content>
 
 @if (list() && current() === 'lista') {
-  <mc-fab [label]="t.addProduct" [reserveRight]="172" (pressed)="add()" />
-  <div class="pill"><button type="button" class="mc-pill-button" [disabled]="activeAll().length === 0" (click)="checkout()">{{ t.checkout }}</button><mc-help topic="checkout" /></div>
+  <div class="actions">
+    <mc-fab [label]="t.addProduct" (pressed)="add()" />
+    <div class="pill">
+      <button type="button" class="mc-link" [disabled]="activeAll().length === 0" (click)="checkout()">{{ t.checkout }}</button>
+      <mc-help topic="checkout" />
+    </div>
+  </div>
 } @else if (list() && current() === 'recurrentes') {
   <mc-fab [label]="t.addProduct" (pressed)="add()" />
 }

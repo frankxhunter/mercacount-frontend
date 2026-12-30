@@ -5,7 +5,7 @@ import { S } from '../../core/i18n/strings';
 @Component({
   selector: 'mc-invitation-qr',
   template: `<img [src]="src()" [alt]="alt" width="205" height="205" />`,
-  styles: `img { display:block; margin:auto; max-width:100%; height:auto; border-radius:16px; }`,
+  styles: `img { display:block; background:white; margin:auto; max-width:100%; height:auto; border-radius:16px; }`,
 })
 export class InvitationQr {
   link = input.required<string>();

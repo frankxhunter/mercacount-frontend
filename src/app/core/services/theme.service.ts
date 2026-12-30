@@ -4,7 +4,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { Storage } from '../storage/key-value-store';
 
 export type ThemeChoice = 'system' | 'dark' | 'light';
-const BG = { dark: '#141B2E', light: '#FFF6EC' };
+const BG = { dark: '#101935', light: '#FFF8E9' };
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {

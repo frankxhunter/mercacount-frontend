@@ -28,8 +28,8 @@ import { SearchResult } from '../../core/models';
   styles: `:host{display:block}
     @media (hover:hover){.completion:hover strong{color:var(--mc-accent)}}
     .search{position:relative;display:flex;align-items:center}
-    .search-box{background:var(--mc-surface);border-radius:14px;box-shadow:inset 0 0 0 1px var(--mc-divider)}
-    .search-box:focus-within{box-shadow:inset 0 0 0 2px var(--mc-accent)}
+    .search-box{background:var(--mc-surface);border-radius:var(--mc-radius-card);box-shadow:inset 0 0 0 1.5px var(--mc-text-muted)}
+    .search-box:focus-within{box-shadow:inset 0 0 0 2px var(--mc-focus)}
     .search .mc-input{padding-inline:44px;min-width:0;background:transparent;border:0;outline:none;font-size:16px}
     .search-box:focus-within .search-icon{color:var(--mc-accent)}
     .completion{display:flex;align-items:center;text-align:start;gap:8px;min-height:44px;

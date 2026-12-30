@@ -30,7 +30,7 @@ addIcons({
       <main class="main"><ion-router-outlet /></main>
     </div>
   </ion-app>`,
-  styles: `.layout{display:flex;width:100%;height:100%}
+  styles: `.layout{display:flex;width:100%;flex:1;min-height:0}
     .panel{position:relative;flex:none;height:100%;overflow-y:auto;border-right:1px solid var(--mc-divider);background:var(--mc-bg);padding-top:env(safe-area-inset-top)}
     .main{position:relative;flex:1;min-width:0;height:100%}`,
 })
