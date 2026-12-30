@@ -28,6 +28,8 @@ for (const width of [320, 1280]) test('comparación y confirmación a ' + width,
   const me = { id: 1, email: 'demo@example.test', displayName: 'Demo', postalCode: '16002' };
   const list = { id: 9, name: 'Compra semanal', defaultStore: 'mercadona', createdBy: 1, memberCount: 1 };
   const searches = [];
+  const chains = ['mercadona', 'lidl', 'carrefour', 'dia'];
+  let four = false, picked = {};
   let mixed = false, fail = true, remembered = false, empty = false;
   await page.route('**/*', route => {
     const req = route.request();
@@ -41,7 +43,10 @@ for (const width of [320, 1280]) test('comparación y confirmación a ' + width,
     if (pathname.endsWith('/catalog/search')) {
       const params = new URL(req.url()).searchParams;
       searches.push([params.get('q'), params.get('store')]);
-      return send({ items: [alternative.product], total: 1 });
+      assert.equal(params.get('comparisonItemId'), '3');
+      return send({ items: [alternative.product], total: 1, comparisonPrices: {
+        2: { size: alternative.size, quantity: 6, totalCents: 570, perUnitCents: 95 }
+      } });
     }
     if (pathname.endsWith('/comparison/preference')) {
       assert.equal(req.method(), 'PUT');
@@ -50,6 +55,28 @@ for (const width of [320, 1280]) test('comparación y confirmación a ' + width,
     }
     if (pathname.endsWith('/comparison/preview')) {
       if (fail) { fail = false; return route.fulfill({ status: 503, headers, body: 'Downloading' }); }
+      if (four) {
+        const { stores, storeChoices } = req.postDataJSON();
+        picked = storeChoices?.[3] ?? {};
+        const carrefour = offer(9, 'Leche Carrefour', 'carrefour', 6, 540);
+        const dia = offer(10, 'Leche Dia', 'dia', 6, 516);
+        const match = selected => ({ status: 'equivalent', selected, alternatives: [selected] });
+        if (stores.length === 4) {
+          const pending = offer => picked[offer.product.store] ? match(offer) :
+            { status: 'review', selected: null, alternatives: [offer] };
+          const matches = { carrefour: pending(carrefour), lidl: pending(alternative), dia: match(dia) };
+          return send({ ...list, stores, revision: 'partial', compared: 1, originalCents: 630, optimizedCents: 516,
+            totals: { mercadona: { cents: 630, count: 1 }, dia: { cents: 516, count: 1 },
+              lidl: { cents: picked.lidl ? 570 : 0, count: +!!picked.lidl },
+              carrefour: { cents: picked.carrefour ? 540 : 0, count: +!!picked.carrefour } },
+            lines: [{ itemId: 3, original, match: match(dia), matches }] });
+        }
+        return send({ ...list, stores, revision: 'v3', compared: 1, originalCents: 630, optimizedCents: 516,
+          totals: { mercadona: { cents: 630, count: 1 }, lidl: { cents: 0, count: 0 },
+            carrefour: { cents: 540, count: 1 }, dia: { cents: 516, count: 1 } },
+          lines: [{ itemId: 3, original, match: { ...match(dia), alternatives: [dia, carrefour] },
+            matches: { carrefour: match(carrefour), dia: match(dia) } }] });
+      }
       if (empty) return send({ lines: [] });
       const { choices } = req.postDataJSON();
       const exclude = choices[3] === 0;
@@ -142,7 +169,9 @@ for (const width of [320, 1280]) test('comparación y confirmación a ' + width,
     page.waitForResponse(r => new URL(r.url()).searchParams.get('q') === 'Leche'),
     page.locator('.completion').click(),
   ]);
-  await page.getByText(/1 resultado/).waitFor();
+  await page.getByText(/1 resultado.*Total para tu lista/).waitFor();
+  assert.match(await page.locator('.choice .pick').innerText(), /6 × 1 l.*0,95/);
+  assert.match(await page.locator('.choice .pick b').innerText(), /5,70/);
   assert.deepEqual(searches, [['lec', 'lidl'], ['Leche', 'lidl']]);
   assert(await page.locator('.choice .thumbnail img').evaluate(img => img.naturalWidth > 0));
   await button('Limpiar búsqueda').click();
@@ -175,5 +204,59 @@ for (const width of [320, 1280]) test('comparación y confirmación a ' + width,
   empty = true;
   await button('Comparar precios').click();
   await page.getByText('Añade artículos activos para comparar tu compra.').waitFor();
+  four = true;
+  await page.goto(origin + '/lists/9/comparison?stores=' + chains.join(','));
+  await page.getByText('Parcial · 0 de 1').first().waitFor();
+  await page.locator('.tabs button').last().click();
+  await button('Alternativas · 1 de 3').waitFor();
+  assert.equal(await page.locator('.store-choice').count(), 0);
+  await button('Alternativas · 1 de 3').click();
+  for (const chain of ['Carrefour', 'Lidl']) {
+    await button('Añadir alternativa en ' + chain).click();
+    await page.getByPlaceholder('Buscar en ' + chain).waitFor();
+    await remember.uncheck();
+    await page.locator('.choice .pick').click();
+    await page.locator('mc-alternative-picker').waitFor({ state: 'detached' });
+    if (chain === 'Carrefour') await button('Alternativas · 2 de 3').waitFor();
+    else await page.locator('.row-toggle').click();
+    await button('Cambiar alternativa en ' + chain).waitFor();
+  }
+  assert.deepEqual(picked, { carrefour: 9, lidl: 2 });
+  assert.match(await page.locator('.unit-difference').first().innerText(), /6 l · -0,10\s€\/l/);
+  const deltas = page.locator('.store-choice .delta');
+  assert.deepEqual((await deltas.allInnerTexts()).map(s => s.replace(/\s/g, '')), ['-0,60€', '-0,90€', '-1,14€']);
+  assert.ok(await page.locator('.store-choice').evaluateAll(rows => rows.every(el => el.scrollWidth <= el.clientWidth)));
+  await page.goto(origin + '/lists/9/comparison?stores=' + chains.join(','));
+  await page.locator('.row-toggle').waitFor();
+  assert.equal(await page.locator('.store-choice').count(), 0);
+  await page.locator('.row-toggle').click();
+  await button('Añadir alternativa en Lidl').waitFor();
+  await page.locator('.row-toggle').click();
+  assert.equal(await page.locator('.store').count(), 4);
+  assert.equal(await page.locator('.store .good').count(), 0);
+  assert.ok(await page.locator('mc-comparison .mc-page').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await button('Opciones').click();
+  assert.ok(await page.getByLabel('Mercadona', { exact: true }).isDisabled());
+  await page.getByLabel('Lidl', { exact: true }).uncheck();
+  await button('Comparar tiendas').click();
+  await page.locator('.store').nth(3).waitFor({ state: 'detached' });
+  await page.getByText('La cesta más barata está en Dia').waitFor();
+  await page.locator('.row-toggle').click();
+  await button('Cambiar alternativa').click();
+  await page.getByLabel('Tienda alternativa').selectOption('carrefour');
+  await page.getByPlaceholder('Buscar en Carrefour').waitFor();
+  assert.equal(await page.locator('.choice').count(), 1);
+  await button('Cancelar').click();
+  await button('Crear otra lista').click();
+  await button('Compra optimizada').click();
+  await page.locator(".scroll").getByText(/6 × Leche Dia/).waitFor();
+  await button('Cancelar').click();
+  await button('Crear otra lista').click();
+  await button('Solo Carrefour').click();
+  await page.locator(".scroll").getByText(/6 × Leche Carrefour/).waitFor();
+  await button('Confirmar').click();
+  await page.waitForURL(origin + '/lists/9');
+  assert.equal(writes.at(-1).action, 'carrefour');
+  assert.deepEqual(writes.at(-1).options.stores, ['mercadona', 'carrefour', 'dia']);
   assert.deepEqual(errors, []);
 });

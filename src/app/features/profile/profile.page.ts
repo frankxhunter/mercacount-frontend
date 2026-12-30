@@ -69,6 +69,8 @@ declare const APP_VERSION: string;
         <section aria-label="Mis tiendas">
           <mc-branch-picker store="mercadona" (changed)="checkCatalog()" />
           <mc-branch-picker store="lidl" />
+          <mc-branch-picker store="carrefour" />
+          <mc-branch-picker store="dia" />
         </section>
 
         <div class="mc-field">

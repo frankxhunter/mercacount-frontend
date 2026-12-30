@@ -21,6 +21,8 @@ for (const width of [320, 1280]) test('zona de viaje a ' + width, async t => {
   const me = { id: 1, email: 'demo@example.test', displayName: 'Demo', postalCode: '16002', lidlStoreCode: 'ES0573' };
   const list = { id: 9, name: 'Compra semanal', defaultStore: 'both', createdBy: 1, memberCount: 1 };
   const searches = [];
+  const thumbnail = await page.screenshot({ type: 'jpeg', clip: { x: 0, y: 0, width: 10, height: 10 } });
+  const products = ['carrefour', 'dia'].map((store, id) => ({ id: id + 1, store, imageUrl: 'https://blocked.test/' + store, name: 'Arroz ' + store, unitPriceCents: 130 }));
 
   await page.route('**/*', route => {
     const req = route.request();
@@ -48,6 +50,13 @@ for (const width of [320, 1280]) test('zona de viaje a ' + width, async t => {
       return send(me);
     }
     if (pathname.endsWith('/catalog/branches')) {
+      const store = new URL(req.url()).searchParams.get('store');
+      if (store === 'dia' || store === 'carrefour') {
+        return send({ automatic: null, branches: [store === 'dia'
+          ? { code: 'n3149672982', name: 'Sabadell · Carrer de Fontanella, 51', locality: 'Sabadell', postalCode: '08204' }
+          : { code: 'n11433029546', name: 'Manresa · Cerca de Carrer del Ginjoler', locality: 'Manresa', postalCode: '08242' }
+        ] });
+      }
       assert.ok(['08204', '16002'].includes(new URL(req.url()).searchParams.get('postalCode')));
       if (new URL(req.url()).searchParams.get('store') === 'mercadona') {
         return send({ automatic: 'n3181147323', branches: [
@@ -61,7 +70,20 @@ for (const width of [320, 1280]) test('zona de viaje a ' + width, async t => {
         { code: 'ES0573', name: 'Cuenca', postalCode: '16002' },
       ] });
     }
+    if (pathname.endsWith('/catalog/nearby')) errors.push('Unexpected nearby search');
+    if (pathname.endsWith('/items')) return send(products.filter(p => list.defaultStore.includes(p.store))
+      .map(product => ({ id: product.id, product, quantity: 1, state: 'active' })));
+    if (pathname.endsWith('/catalog/images')) {
+      assert.equal(req.headers().authorization, 'Bearer test');
+      const ids = new URL(req.url()).searchParams.get('ids').split(',');
+      return send(width === 320 ? {} : Object.fromEntries(ids.map(id => [id, 'data:image/jpeg;base64,' + thumbnail.toString('base64')])));
+    }
     if (pathname.endsWith('/catalog/search')) {
+      const params = new URL(req.url()).searchParams;
+      if (params.get('q') === 'arroz') {
+        const items = products.filter(p => p.store === params.get('store'));
+        return send({ items, total: items.length });
+      }
       searches.push(new URL(req.url()).searchParams.get('listId'));
       return send({ items: [], total: 0, lidlStore: me.lidlStoreCode ? 'Sabadell-Can Feu' : 'Cuenca (referencia)' });
     }
@@ -95,13 +117,13 @@ for (const width of [320, 1280]) test('zona de viaje a ' + width, async t => {
   await page.getByText('Mercadona y Lidl · 08204', { exact: false }).waitFor();
   assert.ok(searches.length && searches.every(id => id === '9'));
   await page.goto(origin + '/lists/9');
-  await page.getByRole('button', { name: /08204/ }).click();
+  await page.getByRole('button', { name: /Mercadona y Lidl · 08204/ }).click();
   const lidlEditor = page.locator('.zone-fields mc-branch-picker[store="lidl"]');
   await lidlEditor.getByText('Sabadell-Can Feu').click();
   await lidlEditor.locator('.options').getByText('Sabadell-Passeig Comerç').click();
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   assert.equal(list.zone.lidlStoreCode, 'ES2014');
-  await page.getByRole('button', { name: /08204/ }).click();
+  await page.getByRole('button', { name: /Mercadona y Lidl · 08204/ }).click();
   const fields = page.locator('.zone-fields');
   await fields.waitFor();
   assert.ok(await fields.evaluate(el => el.scrollHeight <= el.clientHeight));
@@ -117,6 +139,41 @@ for (const width of [320, 1280]) test('zona de viaje a ' + width, async t => {
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await postal.waitFor({ state: 'hidden' });
   assert.deepEqual(list.zone, { postalCode: '16002' });
+  await page.getByRole('button', { name: /16002/ }).click();
+  const selector = page.locator('mc-store-selector');
+  await selector.getByText('Dia').click();
+  await selector.getByText('Carrefour').click();
+  await fields.locator('mc-branch-picker').nth(3).waitFor();
+  assert.equal(await fields.locator('mc-branch-picker').count(), 4);
+  for (const store of ['dia', 'carrefour']) {
+    const branch = fields.locator('mc-branch-picker[store="' + store + '"]');
+    await branch.locator('.toggle').click();
+    await branch.locator('.options button').first().click();
+  }
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await postal.waitFor({ state: 'hidden' });
+  assert.equal(list.defaultStore, 'mercadona,lidl,carrefour,dia');
+  assert.equal(list.zone.diaStoreCode, 'n3149672982');
+  assert.equal(list.zone.carrefourStoreCode, 'n11433029546');
+  await page.goto(origin + '/lists/9/add');
+  await page.getByRole('link', {name:'Precios de referencia vía ORDO'}).waitFor();
+  const segment = page.locator('mc-segment');
+  for (const product of products) {
+    await segment.locator('ion-segment-button:has(img[alt="' + (product.store === 'carrefour' ? 'Carrefour' : 'Dia') + '"])').click();
+    await page.locator('input[name=q]').fill('arroz');
+    const row = page.locator('mc-card-row').filter({ hasText: product.name });
+    if (width === 320) assert.equal(await row.locator('mc-tile .initial').textContent(), 'A');
+    else {
+      const photo = row.locator('mc-tile .thumbnail img[src^="data:image/jpeg"]');
+      await photo.waitFor();
+      assert.equal(await photo.evaluate(async img => { await img.decode(); return img.naturalWidth; }), 10);
+    }
+    assert.ok((await row.locator('mc-tile .store-logo').getAttribute('src')).includes(product.store));
+    assert.equal(await page.locator('.nearby').count(), 0);
+    assert.ok(await segment.evaluate(el => el.scrollWidth <= el.clientWidth));
+  }
+  await page.goto(origin + '/lists/9/checkout');
+  for (const product of products) await page.getByLabel('Precio en euros de ' + product.name).fill('1,25');
   assert.deepEqual(writes, []);
   assert.deepEqual(errors, []);
 });

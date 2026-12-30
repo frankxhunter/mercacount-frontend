@@ -2,7 +2,7 @@
   <ion-toolbar>
     <ion-buttons slot="start"><ion-back-button [defaultHref]="'/lists/' + id()" text="Lista" icon="chevron-back" /></ion-buttons>
     <ion-buttons slot="end">
-      <button class="mc-link toolbar-btn" [disabled]="busy()" (click)="settings.set(true)">
+      <button class="mc-link toolbar-btn" [disabled]="busy()" (click)="openSettings()">
         <ion-icon [icon]="settingsIcon" aria-hidden="true" />{{ t.options }}
       </button>
     </ion-buttons>
@@ -17,50 +17,69 @@
       @if (!r.lines.length) { <mc-state [message]="t.empty" /> }
       @else {
         <div class="subtitle">{{ r.name }} · {{ r.compared }} de {{ r.lines.length }} comparados</div>
-        @if (r.compared) {
+        @if (r.unavailableStores?.length) {
+          <div class="hint" role="status">Comparación con las tiendas disponibles. Pendiente de consultar {{ label(r.unavailableStores!.join(',')) }}.
+            <button type="button" class="mc-link" [disabled]="busy()" (click)="load(options)">Actualizar comparación</button>
+          </div>
+        }
+        @if (r.diaPartial) { <p class="hint" role="status">No se han podido consultar todos los precios de Dia. Puedes actualizar desde Opciones.</p> }
+        @if (r.compared || r.totals) {
           <section class="mc-info-card totals" aria-live="polite">
             <div class="stores">
-              @for (store of stores; track store.value) {
-                @let total = store.value === 'lidl' ? r.lidlCents : r.mercadonaCents;
+              @for (store of totals(); track store.value) {
                 <div class="store">
                   <div><img [src]="store.logo" width="24" height="24" alt="" />{{ store.label }}</div>
-                  <strong [class.good]="total < (store.value === 'lidl' ? r.mercadonaCents : r.lidlCents)">{{ total | cents }}</strong>
+                  <strong [class.good]="ranking().length && store.cents === ranking()[0].cents">{{ store.count ? (store.cents | cents) : '—' }}</strong>
+                  @if (store.partial) { <small>Parcial · {{ store.count }} de {{ r.lines.length }}</small> }
                 </div>
               }
             </div>
             <div class="verdict">
-              @if (storeDifference()) {
-                {{ r.lidlCents < r.mercadonaCents ? 'Lidl' : 'Mercadona' }} cuesta {{ storeDifference() | cents }} menos
-              } @else { {{ t.tie }} }
-            </div>
-            <details class="mix">
-              <summary>
-                <span class="grow">{{ split().length > 1 ? t.combined : t.bestPrice }}</span><b>{{ r.optimizedCents | cents }}</b>
-                <ion-icon name="chevron-down" aria-hidden="true" />
-              </summary>
-              <p>{{ t.optimizedHint }}</p>
-              @for (part of split(); track part[0]) {
-                <div class="spread"><span>{{ label(part[0]) }}</span><b>{{ part[1] | cents }}</b></div>
+              @if (r.diaPartial) { Consulta de Dia incompleta } @else if (!ranking().length) {
+                Las cestas parciales omiten artículos sin equivalente o sin precio.
+              } @else if (ranking()[0].cents === ranking()[ranking().length - 1].cents) {
+                Mismo precio en todas las tiendas
+              } @else if (ranking().length === 2) {
+                {{ ranking()[0].label }} cuesta {{ ranking()[1].cents - ranking()[0].cents | cents }} menos
+              } @else if (ranking()[0].cents === ranking()[1].cents) {
+                Varias tiendas empatan al mejor precio
+              } @else {
+                La cesta más barata está en {{ ranking()[0].label }}
               }
-              @if (r.originalCents > r.optimizedCents) {
-                <p class="good">Ahorrarías {{ r.originalCents - r.optimizedCents | cents }} ({{ percent(r.originalCents - r.optimizedCents, r.originalCents) }}) frente a tu selección.</p>
-              } @else { <p>Tu selección ya tiene el precio más bajo.</p> }
-            </details>
+            </div>
+            @if (r.compared) {
+              <details class="mix">
+                <summary>
+                  <span class="grow">{{ split().length > 1 ? t.combined : t.bestPrice }}</span><b>{{ r.optimizedCents | cents }}</b>
+                  <ion-icon name="chevron-down" aria-hidden="true" />
+                </summary>
+                <p>{{ t.optimizedHint }} Solo se incluyen artículos comparados. Se respetan tus alternativas elegidas.</p>
+                @for (part of split(); track part[0]) {
+                  <div class="spread"><span>{{ label(part[0]) }}</span><b>{{ part[1] | cents }}</b></div>
+                }
+                @if (r.originalCents > r.optimizedCents) {
+                  <p class="good">Ahorrarías {{ r.originalCents - r.optimizedCents | cents }} ({{ percent(r.originalCents - r.optimizedCents, r.originalCents) }}) frente a tu selección.</p>
+                } @else { <p>Tu selección ya tiene el precio más bajo.</p> }
+              </details>
+            }
           </section>
           <div class="summary-note">
-            <div class="mc-secondary">{{ t.estimates }}<br />Lidl · {{ r.lidlStore }}</div>
+            <div class="mc-secondary">{{ t.estimates }}
+              @if (r.lidlStore && stores().includes('lidl')) { <br />Lidl · {{ r.lidlStore }} }
+              @if (stores().includes('dia')) { <br />Dia · Precios online de la zona de reparto }
+              @if (stores().includes('carrefour')) { <br />Carrefour · <a href="https://www.ordomarket.es/" target="_blank" rel="noopener noreferrer">Precios de referencia vía ORDO</a> }</div>
             <button class="mc-link" [disabled]="busy()" (click)="action.set(null); showActions.set(true)">{{ t.create }}</button>
           </div>
         } @else { <p>{{ t.noPrice }}</p> }
         <div class="tabs" role="group" aria-label="Productos de la lista">
           <button [attr.aria-pressed]="!pending()" (click)="showPending(false)">{{ t.compared }} <b>{{ r.compared }}</b></button>
-          <button [attr.aria-pressed]="pending()" (click)="showPending(true)">{{ t.pendingTab }} <b>{{ r.lines.length - r.compared }}</b></button>
+          <button [attr.aria-pressed]="pending()" (click)="showPending(true)">{{ t.pendingTab }} <b>{{ pendingCount() }}</b></button>
         </div>
         @if (filter() !== 'all') {
           <button class="mc-link active-filter" (click)="filter.set('all')">{{ filterLabel() }} ×</button>
         }
         @if (rows().length) {
-          <p class="hint">{{ pending() ? t.pendingHint : t.compareHint }}</p>
+          <p class="hint">{{ pending() ? (stores().length > 2 ? 'Toca un artículo para completar las alternativas.' : t.pendingHint) : t.compareHint }}</p>
         }
         <div class="products">
           @for (line of rows(); track line.itemId) {
@@ -69,7 +88,7 @@
             @let open = expanded() === line.itemId;
             @let marked = selected().includes(line.itemId);
             <article [class.marked]="marked">
-              @if (alt) {
+              @if (alt && !(pending() && stores().length > 2)) {
                 <div class="comparison">
                   <mc-offer-pair [original]="original" [alternative]="alt" [details]="open" />
                   <div class="controls">
@@ -103,14 +122,46 @@
                 }
               } @else {
                 <div class="mc-row">
-                  <mc-tile [store]="original.product.store" [src]="original.product.imageUrl" [name]="original.product.name" [size]="44" />
+                  <mc-tile [store]="original.product.store" [productId]="original.product.id" [src]="original.product.imageUrl" [name]="original.product.name" [size]="44" />
                   <div class="grow pending-row">
                     <strong>{{ original.product.name }}</strong>
-                    <small>{{ t.status[line.match.status] }}</small>
-                    @if (line.match.status !== 'unknownSize' && line.match.status !== 'unavailable') {
+                    @if (stores().length > 2 && line.match.status !== 'unknownSize' && line.match.status !== 'unavailable') {
+                      <button class="mc-link row-toggle" [attr.aria-expanded]="open" (click)="expanded.set(open ? null : line.itemId)">
+                        Alternativas · {{ covered(line) }} de {{ destinations(line).length }}
+                        <ion-icon name="chevron-down" aria-hidden="true" />
+                      </button>
+                    } @else {
+                      <small>{{ t.status[line.match.status] }}</small>
+                    }
+                    @if (stores().length === 2 && line.match.status !== 'unknownSize' && line.match.status !== 'unavailable') {
                       <button class="mc-link" [disabled]="busy()" (click)="edit(line)">{{ t.choose }} en {{ label(opposite(line)) }}</button>
                     }
                   </div>
+                </div>
+              }
+              @if (open && stores().length > 2 && line.match.status !== 'unknownSize' && line.match.status !== 'unavailable') {
+                <div class="details">
+                  @for (id of destinations(line); track id) {
+                    <div class="spread store-choice">
+                      <span>{{ label(id) }}
+                        @if (line.matches?.[id]?.selected; as offer) {
+                          @let delta = offer.totalCents - original.totalCents;
+                          <b> · {{ offer.totalCents | cents }}</b>
+                          <span class="delta" [class.good]="delta < 0" [class.higher]="delta > 0">
+                            {{ delta === 0 ? 'Mismo precio' : (delta > 0 ? '+' : '') + (delta | cents) }}
+                          </span>
+                          <small>{{ offer.quantity }} × {{ offer.product.name }}</small>
+                          @if (unitDifference(original, offer); as detail) {
+                            <small class="unit-difference">{{ detail }}</small>
+                          }
+                        }
+                      </span>
+                      <button class="mc-link" [disabled]="busy()" (click)="edit(line, id)"
+                        [attr.aria-label]="(line.matches?.[id]?.selected ? 'Cambiar' : 'Añadir') + ' alternativa en ' + label(id)">
+                        {{ line.matches?.[id]?.selected ? 'Cambiar' : 'Añadir' }}
+                      </button>
+                    </div>
+                  }
                 </div>
               }
             </article>
@@ -129,32 +180,50 @@
 <ion-modal [isOpen]="!!editing()" [attr.aria-label]="t.choose" (didDismiss)="editing.set(null)">
   <ng-template>
     @if (editing(); as line) {
-      <mc-alternative-picker [listId]="id()" class="ion-page" [line]="line" [store]="opposite(line)" [exact]="options.policy === 'exact'"
+      <mc-alternative-picker [listId]="id()" class="ion-page" [line]="line" [store]="editStore() || opposite(line)" [exact]="options.policy === 'exact'"
         [busy]="busy() || stale()" [error]="stale() ? t.changed : sheetError()" (clearError)="sheetError.set('')"
         (picked)="choose(line, $event)" (cancel)="editing.set(null)" />
     }
   </ng-template>
 </ion-modal>
 
-<mc-sheet [open]="settings()" (closed)="settings.set(false)">
-  <h2 class="mc-sheet-title">{{ t.options }}</h2>
-  <label class="mc-field">
-    <span>{{ t.policy }}</span>
-    <select class="mc-input" [value]="options.policy" (change)="changePolicy($any($event.target).value)" [disabled]="busy()">
-      <option value="standard">{{ t.standard }}</option>
-      <option value="exact">{{ t.exact }}</option>
-      <option value="cheapest">{{ t.cheapest }}</option>
-    </select>
-  </label>
-  <div class="mc-secondary">{{ t.criteriaHint }}</div>
-  <label class="mc-field">
-    <span>{{ t.filter }}</span>
-    <select class="mc-input" [value]="filter()" (change)="setFilter($any($event.target).value)">
-      @for (f of filters; track f[0]) { <option [value]="f[0]">{{ f[1] }}</option> }
-    </select>
-  </label>
-  <button class="mc-btn-outline" (click)="settings.set(false); load()">{{ t.update }}</button>
-  <button class="mc-link" (click)="settings.set(false)">{{ common.close }}</button>
+<mc-sheet [initial]="1" [open]="settings()" (closed)="settings.set(false)">
+  <div class="comparison-settings">
+    <h2 class="mc-sheet-title">{{ t.options }}</h2>
+    @if (report()?.stores) {
+      <fieldset>
+        <legend>Tiendas para comparar</legend>
+        <div class="stores">
+          @for (chain of allStores; track chain.value) {
+            <label>
+              <input type="checkbox" [checked]="draftStores().includes(chain.value)" (change)="toggleStore(chain.value)"
+                [disabled]="requiredStores().has(chain.value) || busy()" />
+              {{ chain.label }}
+            </label>
+          }
+        </div>
+        <small>Elige al menos dos. Se incluyen siempre las tiendas de tus artículos.</small>
+        <button class="mc-btn-outline" [disabled]="busy() || draftStores().length < 2" (click)="updateStores()">Comparar tiendas</button>
+      </fieldset>
+    }
+    <label class="mc-field">
+      <span>{{ t.policy }}</span>
+      <select class="mc-input" [value]="options.policy" (change)="changePolicy($any($event.target).value)" [disabled]="busy()">
+        <option value="standard">{{ t.standard }}</option>
+        <option value="exact">{{ t.exact }}</option>
+        <option value="cheapest">{{ t.cheapest }}</option>
+      </select>
+    </label>
+    <div class="mc-secondary">{{ t.criteriaHint }}</div>
+    <label class="mc-field">
+      <span>{{ t.filter }}</span>
+      <select class="mc-input" [value]="filter()" (change)="setFilter($any($event.target).value)">
+        @for (f of filters(); track f[0]) { <option [value]="f[0]">{{ f[1] }}</option> }
+      </select>
+    </label>
+    <button class="mc-btn-outline" (click)="settings.set(false); load()">{{ t.update }}</button>
+    <button class="mc-link" (click)="settings.set(false)">{{ common.close }}</button>
+  </div>
 </mc-sheet>
 <ion-modal class="change-dialog" [isOpen]="!!singleChange()" [attr.aria-label]="t.replaceOne" (didDismiss)="singleChange.set(null)">
   <ng-template>
@@ -164,7 +233,7 @@
       <div class="mc-sheet">
         <h2 class="mc-sheet-title">{{ t.replaceOne }}</h2>
         <mc-offer-pair [original]="single.original" [alternative]="single.match.selected" [details]="true" />
-        <div class="mc-secondary">Solo cambiará este artículo de «{{ current.name }}». Se habilitarán ambas tiendas si hace falta.</div>
+        <div class="mc-secondary">Solo cambiará este artículo de «{{ current.name }}». Se añadirán las tiendas necesarias.</div>
         @if (stale()) { <div role="alert">{{ t.changed }}</div> }
         <div class="dialog-actions">
           <button class="mc-link" [disabled]="busy()" (click)="singleChange.set(null)">{{ common.cancel }}</button>
@@ -179,7 +248,7 @@
     @if (action(); as mode) {
       <h2 class="mc-sheet-title">{{ mode === 'replace' ? t.replace : mode === 'optimized' ? t.optimized : t.create + ' · ' + label(mode) }}</h2>
       @if (mode === 'replace') {
-        <div>{{ planned().length === 1 ? 'Se modificará 1 artículo' : 'Se modificarán ' + planned().length + ' artículos' }} de la lista original. Se habilitarán ambas tiendas si hace falta.</div>
+        <div>{{ planned().length === 1 ? 'Se modificará 1 artículo' : 'Se modificarán ' + planned().length + ' artículos' }} de la lista original. Se añadirán las tiendas necesarias.</div>
       } @else {
         <div>Nueva lista con los mismos miembros ({{ r.memberCount }}), repartos y recurrencias de los artículos activos.</div>
         @if (planned().length < r.lines.length) { <b>{{ r.lines.length - planned().length === 1 ? 'Se omite 1 artículo' : 'Se omiten ' + (r.lines.length - planned().length) + ' artículos' }} sin equivalente o sin precio vigente.</b> }
@@ -197,8 +266,9 @@
       <h2 class="mc-sheet-title">{{ t.create }}</h2>
       <div class="mc-secondary">{{ t.sameList }}</div>
       <button class="mc-btn-primary" (click)="action.set('optimized')">{{ t.optimized }}</button>
-      <button class="mc-btn-outline" (click)="action.set('lidl')">Solo Lidl</button>
-      <button class="mc-btn-outline" (click)="action.set('mercadona')">Solo Mercadona</button>
+      @for (store of totals(); track store.value) {
+        <button class="mc-btn-outline" [disabled]="!store.count" (click)="createCopy(store.value)">Solo {{ store.label }}</button>
+      }
     }
     <button class="mc-link" (click)="showActions.set(false)">{{ common.cancel }}</button>
   }

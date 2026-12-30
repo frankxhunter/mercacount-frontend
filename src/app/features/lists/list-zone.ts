@@ -1,3 +1,4 @@
+import { storeIds } from '../../core/models/stores';
 import { Component, computed, input, model } from '@angular/core';
 import { ShoppingZone } from '../../core/models';
 import { BranchPicker } from '../catalog/branch-picker';
@@ -19,11 +20,17 @@ export const validZone = (zone: ShoppingZone | null) =>
       @if (zone() && !valid()) { <span role="alert" class="mc-error-text">Introduce un código postal válido de cinco cifras.</span> }
     </div>
     @if (zone() && valid()) {
-      @if (store() === 'mercadona' || store() === 'both') {
+      @if (selected().includes('mercadona')) {
         <mc-branch-picker store="mercadona" [zone]="zone()" (picked)="zone.set($event)" />
       }
-      @if (store() === 'lidl' || store() === 'both') {
+      @if (selected().includes('lidl')) {
         <mc-branch-picker store="lidl" [zone]="zone()" (picked)="zone.set($event)" />
+      }
+      @if (selected().includes('carrefour')) {
+        <mc-branch-picker store="carrefour" [zone]="zone()" (picked)="zone.set($event)" />
+      }
+      @if (selected().includes('dia')) {
+        <mc-branch-picker store="dia" [zone]="zone()" (picked)="zone.set($event)" />
       }
     }`,
   styles: [`
@@ -39,6 +46,7 @@ export const validZone = (zone: ShoppingZone | null) =>
 export class ListZone {
   readonly zone = model.required<ShoppingZone | null>();
   readonly store = input.required<string>();
+  readonly selected = computed(() => storeIds(this.store()));
   readonly postal = computed(() => this.zone()?.postalCode ?? '');
   readonly valid = computed(() => validZone(this.zone()));
 

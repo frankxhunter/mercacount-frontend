@@ -15,7 +15,7 @@ import { offerSize } from './offer-size';
       <div class="offer">
         <span class="mc-visually-hidden">{{ first ? 'En tu lista' : 'Alternativa' }} · {{ label(offer.product.store) }}</span>
         <div class="pack">
-          <mc-tile [src]="offer.product.imageUrl" [store]="offer.product.store" [name]="offer.product.name" [size]="50" />
+          <mc-tile [productId]="offer.product.id" [src]="offer.product.imageUrl" [store]="offer.product.store" [name]="offer.product.name" [size]="50" />
           <div>
             <b [class.good]="offer.totalCents < (first ? alternative() : original()).totalCents">{{ offer.totalCents | cents }}</b>
             <span>{{ size(offer) }}</span>
