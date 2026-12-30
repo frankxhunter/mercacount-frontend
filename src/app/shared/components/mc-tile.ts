@@ -1,4 +1,5 @@
-import { Component, computed, input, linkedSignal, signal } from '@angular/core';
+import { ProductImages } from '../../core/api/product-images';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { individualStores } from '../../core/models/stores';
 import { IonIcon, IonModal } from '@ionic/angular';
 
@@ -10,7 +11,7 @@ import { IonIcon, IonModal } from '@ionic/angular';
       <button type="button" class="thumbnail" aria-haspopup="dialog"
         [attr.aria-label]="'Ampliar imagen de ' + name()"
         (keydown.enter)="$event.stopPropagation()" (click)="$event.stopPropagation(); preview.set(true)">
-        <img [src]="url" alt="" loading="lazy" (error)="image.set(null)" />
+        <img [src]="url" alt="" loading="lazy" (error)="imageFailed(url)" />
       </button>
       @if (preview()) {
         <ion-modal #modal class="mc-image-modal" [isOpen]="true" [attr.aria-label]="name()" (didDismiss)="preview.set(false)">
@@ -47,6 +48,18 @@ import { IonIcon, IonModal } from '@ionic/angular';
   host: { '[style.--s.px]': 'size()' },
 })
 export class McTile {
+  productId = input<number>();
+  private readonly images = inject(ProductImages);
+
+  protected async imageFailed(url: string) {
+    const id = this.productId();
+    this.image.set(null);
+    this.preview.set(false);
+    if (!id || url !== this.src() || !['carrefour', 'dia'].includes(this.store())) return;
+    const fallback = await this.images.load(id);
+    if (this.productId() === id && this.src() === url) this.image.set(fallback);
+  }
+
   src = input<string | null>(null);
   store = input('');
   protected readonly storeLogo = computed(() => individualStores.find(s => s.value === this.store())?.logo);

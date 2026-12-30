@@ -1,11 +1,11 @@
-import { Component, OnDestroy, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, OnDestroy, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { IonButtons, IonContent, IonHeader, IonToolbar } from '@ionic/angular';
 import { CatalogApi } from '../../core/api/catalog.api';
-import { Line } from '../../core/api/comparison.api';
+import { Line, Offer } from '../../core/api/comparison.api';
 import { ApiError } from '../../core/i18n/api-error';
 import { S } from '../../core/i18n/strings';
 import { SearchResult } from '../../core/models';
-import { storeLabel } from '../../core/models/stores';
+import { storeIds, storeLabel } from '../../core/models/stores';
 import { McSkeletons, McState, McTile } from '../../shared/components';
 import { offerSize } from './offer-size';
 import { CentsPipe } from '../../shared/pipes/cents.pipe';
@@ -26,10 +26,16 @@ export class AlternativePicker implements OnDestroy {
   readonly line = input.required<Line>();
   readonly listId = input.required<string>();
   readonly store = input.required<string>();
+  readonly chains = computed(() => storeIds(this.store()));
+  readonly filter = signal('');
+  readonly destination = computed(() => this.filter() || this.store());
+  readonly alternatives = computed(() => this.line().matches?.[this.destination()]
+    ? this.line().matches![this.destination()].alternatives
+    : this.line().match.alternatives);
   readonly error = input('');
   readonly busy = input(false);
   readonly exact = input(false);
-  readonly picked = output<{ targetId: number | null; remember: boolean }>();
+  readonly picked = output<{ targetId: number | null; remember: boolean; store: string }>();
   readonly cancel = output<void>();
   readonly t = S.comparison;
   readonly s = S;
@@ -37,7 +43,7 @@ export class AlternativePicker implements OnDestroy {
   readonly size = offerSize;
   readonly remember = signal(true);
   readonly query = signal('');
-  readonly hits = signal<SearchResult[]>([]);
+  readonly hits = signal<(SearchResult & { offer?: Offer | null })[]>([]);
   readonly total = signal(0);
   readonly loading = signal(false);
   readonly failure = signal('');
@@ -67,10 +73,15 @@ export class AlternativePicker implements OnDestroy {
     this.failure.set('');
     this.loading.set(true);
     try {
-      const result = await this.catalog.search(this.query().trim(), this.page, 20, this.store(), false, Number(this.listId()));
+      const result = await this.catalog.search(this.query().trim(), this.page, 20, this.destination(), false, Number(this.listId()), this.line().itemId);
       if (seq !== this.sequence) return;
       const seen = new Set(this.hits().map(p => p.id));
-      this.hits.update(rows => [...rows, ...result.items.filter(p => !seen.has(p.id))]);
+      const hits = result.items.filter(p => !seen.has(p.id)).map(product => {
+        if (!result.comparisonPrices) return product;
+        const price = result.comparisonPrices[product.id];
+        return { ...product, offer: price ? { ...price, product } : null };
+      });
+      this.hits.update(rows => [...rows, ...hits]);
       this.total.set(result.total);
       this.page++;
     } catch (e) {
@@ -80,7 +91,7 @@ export class AlternativePicker implements OnDestroy {
     }
   }
 
-  pick(targetId: number | null) {
-    if (!this.busy()) this.picked.emit({ targetId, remember: this.remember() });
+  pick(targetId: number | null, store = this.destination()) {
+    if (!this.busy()) this.picked.emit({ targetId, store, remember: this.remember() });
   }
 }

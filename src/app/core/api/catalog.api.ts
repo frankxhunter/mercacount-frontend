@@ -22,8 +22,8 @@ export class CatalogApi {
   nearby(q: string, store: string, listId: number) {
     return firstValueFrom(this.http.get<NearbyResults>(apiUrl('/catalog/nearby'), { params: { q, store, listId } }));
   }
-  search(q: string, page = 0, size = 20, store = 'mercadona', suggestions = false, listId?: number) {
-    return firstValueFrom(this.http.get<ProductPage>(apiUrl('/catalog/search'), { params: { q, page, size, store, suggestions, ...(listId ? { listId } : {}) } }));
+  search(q: string, page = 0, size = 20, store = 'mercadona', suggestions = false, listId?: number, comparisonItemId?: number) {
+    return firstValueFrom(this.http.get<ProductPage>(apiUrl('/catalog/search'), { params: { q, page, size, store, suggestions, ...(listId ? { listId } : {}), ...(comparisonItemId != null && { comparisonItemId }) } }));
   }
   product(id: number) { return firstValueFrom(this.http.get<Product>(apiUrl(`/catalog/products/${id}`))); }
 }

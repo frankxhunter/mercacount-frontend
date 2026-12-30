@@ -3,6 +3,15 @@ import { CatalogApi } from '../../core/api/catalog.api';
 import { BranchDirectory, ShoppingZone } from '../../core/models';
 import { MeService } from '../../core/services/me.service';
 
+import { individualStores } from '../../core/models/stores';
+
+const keys = {
+  mercadona: 'mercadonaStoreCode',
+  lidl: 'lidlStoreCode',
+  dia: 'diaStoreCode',
+  carrefour: 'carrefourStoreCode',
+} as const;
+
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
 @Component({
@@ -13,13 +22,14 @@ const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '')
 export class BranchPicker {
   private readonly profile = inject(MeService);
   private readonly api = inject(CatalogApi);
-  readonly store = input.required<'mercadona' | 'lidl'>();
+  readonly store = input.required<keyof typeof keys>();
   readonly label = input<string | null>(null);
   readonly zone = input<ShoppingZone | null>(null);
   readonly picked = output<ShoppingZone>();
   readonly changed = output<void>();
-  readonly mercadona = computed(() => this.store() === 'mercadona');
-  readonly chain = computed(() => this.mercadona() ? 'Mercadona' : 'Lidl');
+  readonly geographic = computed(() => this.store() !== 'lidl');
+  readonly brand = computed(() => individualStores.find(s => s.value === this.store())!);
+  readonly chain = computed(() => this.brand().label);
   readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   readonly loading = signal(false);
   readonly saving = signal(false);
@@ -29,7 +39,7 @@ export class BranchPicker {
   readonly data = signal<BranchDirectory | null>(null);
   readonly branches = computed(() => this.data()?.branches ?? []);
   readonly postal = computed(() => this.zone()?.postalCode ?? this.profile.me()?.postalCode ?? '');
-  readonly key = computed(() => this.mercadona() ? 'mercadonaStoreCode' : 'lidlStoreCode');
+  readonly key = computed(() => keys[this.store()]);
   readonly chosen = computed(() => (this.zone() ?? this.profile.me())?.[this.key()]);
   readonly current = computed(() => {
     const code = this.chosen() || this.data()?.automatic;
@@ -38,7 +48,7 @@ export class BranchPicker {
   readonly fallback = computed(() => !this.chosen() && !!this.current() && this.current()?.postalCode !== this.postal());
   readonly title = computed(() => {
     const branch = this.current();
-    if (branch && !this.mercadona() && !this.chosen() && branch.distanceKm != null) return branch.name + " · " + this.distance(branch.distanceKm) + " km";
+    if (branch && !this.geographic() && !this.chosen() && branch.distanceKm != null) return branch.name + " · " + this.distance(branch.distanceKm) + " km";
     if (branch) return branch.name + (this.fallback() ? ' (referencia)' : '');
     const label = this.label();
     if (label) return label;
@@ -86,7 +96,12 @@ export class BranchPicker {
   }
 
   shortName(name: string) {
-    return this.mercadona() ? name.split(' · ').slice(1).join(' · ') || name : name;
+    if (!this.geographic()) return name;
+    const [locality, ...parts] = name.split(' · ');
+    const address = parts.join(' · ');
+    const coordinates = /^-?\d+\.\d+,\s*-?\d+\.\d+/;
+    if (coordinates.test(address)) return locality + (address.endsWith('(referencia)') ? ' (referencia)' : '');
+    return address || name;
   }
 
   async choose(code: string) {
@@ -104,7 +119,7 @@ export class BranchPicker {
       this.dialog().nativeElement.close();
       this.changed.emit();
     } catch {
-      this.error.set(this.mercadona() ? 'No se pudo usar el catálogo de esa zona. Prueba otra tienda o inténtalo más tarde.'
+      this.error.set(this.store() === 'mercadona' ? 'No se pudo usar el catálogo de esa zona. Prueba otra tienda o inténtalo más tarde.'
         : 'No se pudo guardar la tienda. Inténtalo de nuevo.');
     } finally { this.saving.set(false); }
   }

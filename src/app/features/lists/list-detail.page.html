@@ -36,8 +36,6 @@
           }
           @if (activeAll().length) {
             <button type="button" class="mc-pill-button" (click)="compare()">
-              <img src="assets/stores/mercadona.png" height="22" width="22" alt="" />
-              <img src="assets/stores/lidl.svg" height="22" width="22" alt="" />
               {{ s.comparison.title }}
             </button>
           }
@@ -53,7 +51,7 @@
                 <ion-item-sliding (ionSwipe)="removeItem(i)">
                   <ion-item lines="none">
                     <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="editing.set(i)" (keydown.enter)="editing.set(i)">
-                      <mc-tile slot="start" [store]="i.product.store" [src]="i.product.imageUrl" [name]="i.product.name" />
+                      <mc-tile slot="start" [store]="i.product.store" [productId]="i.product.id" [src]="i.product.imageUrl" [name]="i.product.name" />
                       <span class="mc-row-title">{{ i.product.name }}</span>
                   @if (i.nearbyName) { <span class="mc-secondary">Precio de referencia · {{ i.nearbyName }}</span> }
                       <span class="mc-secondary">{{ storeLabel(i.product.store) }} · {{ t.addedBy(nameOf(i.addedBy), i.quantity) }}</span>
@@ -72,7 +70,7 @@
             <div class="mc-stack-12">
               @for (i of recurring(); track i.id) {
                 <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="editing.set(i)" (keydown.enter)="editing.set(i)">
-                  <mc-tile slot="start" [store]="i.product.store" [src]="i.product.imageUrl" [name]="i.product.name" />
+                  <mc-tile slot="start" [store]="i.product.store" [productId]="i.product.id" [src]="i.product.imageUrl" [name]="i.product.name" />
                   <span class="mc-row-title">{{ i.product.name }}</span>
                   @if (i.nearbyName) { <span class="mc-secondary">Precio de referencia · {{ i.nearbyName }}</span> }
                   <span class="mc-secondary">{{ storeLabel(i.product.store) }} · {{ freq(i) }} · {{ nextText(i) }}</span>

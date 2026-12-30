@@ -1,7 +1,7 @@
 import { RealtimeService } from '../../core/realtime/realtime.service';
 import { NearbyResults, ShoppingZone } from '../../core/models';
 import { CatalogSearchField } from './catalog-search-field';
-import { stores, storeLabel } from '../../core/models/stores';
+import { individualStores, localStores, storeIds, storeLabel, storeSelection } from '../../core/models/stores';
 import { Component, OnDestroy, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner, IonToolbar } from '@ionic/angular';
@@ -35,8 +35,19 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
         @if (store()) {
           <div class="mc-secondary">{{ storeLabel(store()) }}@if (zone(); as area) { · {{ area.postalCode }} }</div>
         }
-        @if (selection() === 'both') {
-          <mc-segment [options]="stores" [value]="store()" (valueChange)="filterStore($event)" ariaLabel="Filtrar por tienda" />
+        @if (filters().length > 1) {
+          <mc-segment [options]="filters()" [value]="store()" (valueChange)="filterStore($event)" ariaLabel="Filtrar por tienda" />
+        }
+        @if (currentStores().includes('carrefour')) {
+          <div class="mc-secondary">Carrefour · <a href="https://www.ordomarket.es/" target="_blank" rel="noopener noreferrer">Precios de referencia vía ORDO</a></div>
+        }
+        @if (currentStores().includes('dia')) {
+          <div class="mc-secondary">Dia · Precios online de la zona de reparto. Escribe al menos 3 caracteres para buscar.</div>
+        }
+        @if (diaWarning() && currentStores().includes('dia')) {
+          <div class="mc-secondary" role="status">{{ diaWarning() === 'NO_DELIVERY'
+            ? 'Dia no ofrece reparto en esta zona. Se muestran las demás tiendas.'
+            : 'No se ha podido actualizar Dia. Los resultados pueden estar incompletos.' }}</div>
         }
         <mc-catalog-search #searchInput [query]="q()" [hits]="view() === 'results' ? displayed() : []"
           [disabled]="!store() || needsPostal()" (typed)="onType($event)" />
@@ -65,7 +76,7 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
                   <h2 class="mc-sheet-title">{{ t.related }}</h2>
                 }
                 <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="pick(p)" (keydown.enter)="pick(p)">
-                  <mc-tile slot="start" [store]="p.store" [src]="p.imageUrl" [name]="p.name" />
+                  <mc-tile slot="start" [store]="p.store" [productId]="p.id" [src]="p.imageUrl" [name]="p.name" />
                   <span class="mc-row-title product-name">{{ p.name }}</span>
                   <span class="mc-secondary">{{ storeLabel(p.store) }} @if (p.packaging) { · {{ p.packaging }} }</span>
                   @if (p.nearbyName) {
@@ -95,14 +106,14 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
                   @let p = offer.product;
                   <mc-card-row [pressable]="true" role="button" tabindex="0" (click)="pickNearby(offer)"
                     (keydown.enter)="pickNearby(offer)" (keydown.space)="$event.preventDefault(); pickNearby(offer)">
-                    <mc-tile slot="start" [store]="p.store" [src]="p.imageUrl" [name]="p.name" />
+                    <mc-tile slot="start" [store]="p.store" [productId]="p.id" [src]="p.imageUrl" [name]="p.name" />
                     <span class="mc-row-title product-name">{{ p.name }}</span>
                     <span class="mc-secondary">{{ storeLabel(p.store) }} @if (p.packaging) { · {{ p.packaging }} }</span>
                     <span class="mc-secondary product-name">{{ offer.nearbyName }} · {{ distance(offer.distanceKm) }} km</span>
                     <span slot="end" class="mc-row-title price">{{ p.unitPriceCents | cents }}</span>
                   </mc-card-row>
                 }
-              } @else if (!data.pending && !data.partial && expandedStore() === store()) {
+              } @else if (!data.pending && !data.partial && expandedStore() === nearbySelection()) {
                 <div class="mc-secondary">No hay más coincidencias en tiendas cercanas.</div>
               }
               @if (data.pending) { <div class="mc-secondary">Se están preparando otros catálogos cercanos.</div> }
@@ -112,7 +123,7 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
             } @else if (nearbyFailed() || nearby()?.partial || nearby()?.pending) {
               @if (nearbyFailed() || nearby()?.partial) { <div class="mc-secondary">No se pudieron consultar todas las tiendas.</div> }
               <button type="button" class="mc-link" (click)="expand()">Volver a buscar cerca</button>
-            } @else if (!nearby() || expandedStore() !== store()) {
+            } @else if (!nearby() || expandedStore() !== nearbySelection()) {
               <button type="button" class="mc-link" (click)="expand()">Buscar también en otras tiendas cercanas</button>
             }
           </section>
@@ -194,7 +205,7 @@ export class AddProductPage implements OnInit, OnDestroy {
   readonly nearbyBusy = signal(false);
   readonly expandedStore = signal('');
   readonly nearbyFailed = signal(false);
-  readonly canExpand = computed(() => /[\p{L}\d]{3}/u.test(this.q()));
+  readonly canExpand = computed(() => !!this.nearbySelection() && /[\p{L}\d]{3}/u.test(this.q()));
   distance(km: number) { return km.toLocaleString('es-ES', { maximumFractionDigits: 1 }); }
 
   private resetNearby() {
@@ -207,7 +218,7 @@ export class AddProductPage implements OnInit, OnDestroy {
     this.nearbyFailed.set(false);
   }
 
-  async expand(store = this.store(), attempt = 0) {
+  async expand(store = this.nearbySelection(), attempt = 0) {
     this.expandedStore.set(store);
     const seq = ++this.nearbySeq;
     clearTimeout(this.nearbyRetry);
@@ -232,8 +243,17 @@ export class AddProductPage implements OnInit, OnDestroy {
     this.pick({ ...offer.product, nearbyCode: offer.nearbyCode, nearbyName: offer.nearbyName });
   }
 
-  readonly stores = stores;
+  readonly filters = computed(() => {
+    const ids = storeIds(this.selection());
+    const options = individualStores.filter(s => ids.includes(s.value));
+    if (options.length < 2) return options;
+    return [...options, { value: this.selection(), label: ids.length === 2 ? 'Ambas' : 'Todas' }];
+  });
+  readonly currentStores = computed(() => storeIds(this.store()));
+  readonly nearbyStores = computed(() => localStores.map(s => s.value).filter(id => this.currentStores().includes(id)));
+  readonly nearbySelection = computed(() => storeSelection(this.nearbyStores()));
   readonly storeLabel = storeLabel;
+  readonly diaWarning = signal<string | null>(null);
   readonly selection = signal('');
   readonly store = signal('');
   readonly zone = signal<ShoppingZone | null>(null);
@@ -241,7 +261,7 @@ export class AddProductPage implements OnInit, OnDestroy {
   filterStore(value: string) {
     this.resetNearby();
     this.store.set(value);
-    this.needsPostal.set(value !== 'lidl' && !this.zone() && !this.meSvc.me()?.postalCode && !this.meSvc.me()?.mercadonaStoreCode);
+    this.needsPostal.set(this.currentStores().includes('mercadona') && !this.zone() && !this.meSvc.me()?.postalCode && !this.meSvc.me()?.mercadonaStoreCode);
     ++this.seq;
     clearTimeout(this.debounce);
     clearTimeout(this.retry);
@@ -261,7 +281,7 @@ export class AddProductPage implements OnInit, OnDestroy {
       if (list.defaultStore === this.selection() && JSON.stringify(zone) === JSON.stringify(this.zone())) return;
       this.zone.set(zone);
       this.selection.set(list.defaultStore);
-      this.filterStore(list.defaultStore === 'both' ? this.store() : list.defaultStore);
+      this.filterStore(this.filters().some(s => s.value === this.store()) ? this.store() : list.defaultStore);
     } catch (e) {
       this.error.set(e instanceof ApiError ? e.userMessage : S.common.generic);
       this.view.set('error');
@@ -301,9 +321,10 @@ export class AddProductPage implements OnInit, OnDestroy {
 
   async search(reset: boolean) {
     const q = this.q().trim(); if (!this.store()) return void this.ngOnInit();
+    if (this.store() === 'dia' && q.length > 0 && q.length < 3) return this.view.set('idle');
     let suggestions = !q && (reset || this.showSuggestions());
     const seq = ++this.seq;
-    if (reset) { this.resetNearby(); this.page = 0; this.view.set('loading'); }
+    if (reset) { this.diaWarning.set(null); this.resetNearby(); this.page = 0; this.view.set('loading'); }
     try {
       let res = await this.catalog.search(q, this.page, 20, this.store(), suggestions, Number(this.id()));
       if (seq !== this.seq) return;
@@ -312,21 +333,27 @@ export class AddProductPage implements OnInit, OnDestroy {
         res = await this.catalog.search('', 0, 20, this.store(), false, Number(this.id()));
       }
       if (seq !== this.seq) return;
+      if (reset) this.diaWarning.set(res.diaWarning ?? null);
       this.showSuggestions.set(suggestions);
       const merged = reset ? res.items : this.merge(this.results(), res.items);
       this.results.set(merged);
       if (reset) this.savedOffers.set(res.nearbyFavorites ?? []);
       this.total.set(res.total);
       if (reset && this.canExpand()) {
-        const chains = this.store() === 'both' ? ['mercadona', 'lidl'] : [this.store()];
+        const chains = this.nearbyStores();
         const missing = chains.filter(chain => !merged.some(p => !p.related && p.store === chain));
-        if (missing.length) void this.expand(missing.length === 2 ? 'both' : missing[0]);
+        if (missing.length) void this.expand(storeSelection(missing));
       }
-      this.view.set(this.displayed().length ? 'results' : suggestions ? 'idle' : 'empty');
+      this.view.set(this.displayed().length ? 'results' : suggestions || (!q && this.store() === 'dia') ? 'idle' : 'empty');
     } catch (e) {
       if (seq !== this.seq) return;
       if (e instanceof ApiError && e.kind === 'postal-required') { this.needsPostal.set(true); this.postalSheet.set(true); this.view.set('idle'); return; }
       if (e instanceof ApiError && e.kind === 'catalog-loading') {
+        if (this.store() === 'dia') {
+          this.error.set('No se pudo consultar Dia. Vuelve a intentarlo en unos minutos.');
+          this.view.set('error');
+          return;
+        }
         this.view.set('preparing');
         this.retry = setTimeout(() => this.search(true), 5000); // reintento cada 5 s
         return;

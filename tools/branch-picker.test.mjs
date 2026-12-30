@@ -38,6 +38,13 @@ for (const width of [320, 1280]) test('tiendas a ' + width, async t => {
       return send(me);
     }
     if (pathname.endsWith('/catalog/branches')) {
+      const store = new URL(req.url()).searchParams.get('store');
+      if (store === 'dia' || store === 'carrefour') {
+        return send({ automatic: store === 'dia' ? 'n3149672982' : null, branches: [store === 'dia'
+          ? { code: 'n3149672982', name: 'Sabadell · Carrer de Fontanella, 51', distanceKm: 0.3, locality: 'Sabadell', postalCode: '08204' }
+          : { code: 'n11433029546', name: 'Manresa · Cerca de Carrer del Ginjoler', locality: 'Manresa', postalCode: '08242' }
+        ] });
+      }
       if (new URL(req.url()).searchParams.get('store') === 'mercadona') {
         return send({ automatic: 'n3181147323', branches: [
           { code: 'n3181147323', name: 'Sabadell · Carrer de Josep Comas, 131', locality: 'Sabadell', postalCode: '08204', distanceKm: 0.6 },
@@ -132,5 +139,19 @@ for (const width of [320, 1280]) test('tiendas a ' + width, async t => {
   await profileLidl.locator('.auto').click();
   await profileLidl.getByText('Cuenca (referencia)').waitFor();
   assert.deepEqual(writes, [{ mercadonaStoreCode: 'n6760370750' }, { mercadonaStoreCode: '' }, { lidlStoreCode: 'ES0243' }, { lidlStoreCode: '' }]);
+  for (const [store, code] of [['dia', 'n3149672982'], ['carrefour', 'n11433029546']]) {
+    const branch = page.locator('mc-branch-picker[store="' + store + '"]');
+    if (store === 'dia') {
+      await branch.locator('.toggle').getByText(/08204 · ≈ 0,3 km/).waitFor();
+    }
+    await branch.locator('.toggle').click();
+    await branch.locator('.options button').first().click();
+    await branch.locator('dialog').waitFor({ state: 'hidden' });
+    assert.deepEqual(writes.at(-1), { [store + 'StoreCode']: code });
+    await branch.locator('.toggle').click();
+    await branch.locator('.auto').click();
+    await branch.locator('dialog').waitFor({ state: 'hidden' });
+    assert.deepEqual(writes.at(-1), { [store + 'StoreCode']: '' });
+  }
   assert.deepEqual(errors, []);
 });

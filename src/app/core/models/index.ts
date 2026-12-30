@@ -3,8 +3,8 @@ export interface AuthResponse {
   token: string; refreshToken: string; tokenType: 'Bearer';
   expiresInMs: number; refreshExpiresInMs: number; email: string;
 }
-export interface Me { id: number; email: string; displayName: string | null; postalCode: string | null; lidlStoreCode?: string | null; mercadonaStoreCode?: string | null; emailVerified: boolean; googleLinked?: boolean; }
-export interface ShoppingZone { postalCode: string; lidlStoreCode?: string | null; mercadonaStoreCode?: string | null; }
+export interface Me { id: number; email: string; displayName: string | null; postalCode: string | null; lidlStoreCode?: string | null; mercadonaStoreCode?: string | null; diaStoreCode?: string | null; carrefourStoreCode?: string | null; emailVerified: boolean; googleLinked?: boolean; }
+export interface ShoppingZone { postalCode: string; lidlStoreCode?: string | null; mercadonaStoreCode?: string | null; diaStoreCode?: string | null; carrefourStoreCode?: string | null; }
 export interface ShoppingList { zone?: ShoppingZone | null; id: number; name: string; emoji?: string | null; defaultStore: string; createdBy: number; createdAt: string; memberCount: number; }
 export interface Member { userId: number; email: string; displayName: string | null; joinedAt: string; }
 export interface Invitation { id: number; code: string; link: string; expiresAt: string; revoked: boolean; }
@@ -19,7 +19,11 @@ export interface Product extends NearbyOrigin {
   unitPriceCents: number; referencePriceCents: number | null; referenceFormat: string | null; imageUrl: string | null;
 }
 export interface SearchResult extends Product { related?: boolean; favorite: boolean; }
-export interface ProductPage { nearbyFavorites?: NearbyResults['items']; lidlStore?: string | null; items: SearchResult[]; page: number; size: number; total: number; }
+export interface ComparisonPrice {
+  size: { amount: number; unit: string };
+  quantity: number; totalCents: number; perUnitCents: number;
+}
+export interface ProductPage { comparisonPrices?: Record<number, ComparisonPrice>; diaWarning?: "NO_DELIVERY" | "UNAVAILABLE" | null; nearbyFavorites?: NearbyResults['items']; lidlStore?: string | null; items: SearchResult[]; page: number; size: number; total: number; }
 
 // Contratos propuestos (5.9): aún no existen en el backend.
 export type RecurrenceUnit = 'day' | 'week' | 'month' | 'year';

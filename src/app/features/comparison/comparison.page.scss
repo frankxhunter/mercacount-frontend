@@ -12,7 +12,8 @@ ion-icon { flex: none; font-size: 17px; color: var(--mc-text-muted); }
 .totals { padding: 18px 14px 2px; }
 .stores, .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .store { text-align: center; }
-.store + .store { border-left: 1px solid var(--mc-divider); }
+.stores { row-gap: 16px; }
+.store:nth-child(even) { border-left: 1px solid var(--mc-divider); }
 .store div { display: flex; align-items: center; gap: 6px; justify-content: center; font-weight: 700; font-size: 14px; }
 .store strong { display: block; font-size: clamp(20px, 6vw, 26px); margin-top: 6px; overflow-wrap: anywhere; }
 .good { color: var(--mc-positive); font-weight: 800; }
@@ -43,8 +44,8 @@ article { border-radius: 16px; background: var(--mc-surface); padding: 0 14px; }
 .store img { object-fit: contain; }
 strong, small { display: block; }
 small { font-size: 13px; margin-top: 3px; }
-.pending-row { padding-block: 14px 8px; }
-.pending-row .mc-link { text-align: left; }
+.pending-row { position: relative; padding-block: 14px 8px; }
+.pending-row .mc-link { text-align: left; color: var(--mc-accent); font-weight: 600; }
 .details { border-top: 1px solid var(--mc-divider); padding-bottom: 4px; }
 .sticky { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 2; flex-shrink: 0; }
 .scroll { overflow-y: auto; max-height: 42dvh; }
@@ -62,3 +63,17 @@ ion-modal.change-dialog {
 }
 .change-dialog .mc-sheet { overflow-y: auto; max-height: 92dvh; overflow-wrap: anywhere; padding: 18px 12px 12px; }
 .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset legend { font-weight: 700; }
+fieldset .stores { row-gap: 0; }
+fieldset label { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; }
+fieldset input { accent-color: var(--mc-accent); margin: 0; width: 18px; height: 18px; }
+fieldset button { margin-top: 10px; }
+.comparison-settings { display: grid; gap: 12px; max-height: 84dvh; overflow-y: auto; }
+.store-choice > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.store-choice small { display: block; color: var(--mc-text-muted); }
+.store-choice + .store-choice { border-top: 1px solid var(--mc-divider); }
+.delta { margin-inline-start: 6px; white-space: nowrap; font-size: 13px; font-weight: 700; }
+.delta.higher { color: var(--mc-negative); }
+.store-choice { padding-block: 5px; }

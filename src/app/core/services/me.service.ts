@@ -18,7 +18,7 @@ export class MeService {
     return me;
   }
 
-  async update(body: { displayName?: string; postalCode?: string; lidlStoreCode?: string; mercadonaStoreCode?: string }): Promise<Me> {
+  async update(body: { displayName?: string; postalCode?: string; lidlStoreCode?: string; mercadonaStoreCode?: string; diaStoreCode?: string; carrefourStoreCode?: string }): Promise<Me> {
     const me = await firstValueFrom(this.http.patch<Me>(apiUrl('/me'), body));
     this.me.set(me);
     return me;

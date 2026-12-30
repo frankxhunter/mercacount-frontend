@@ -1,4 +1,4 @@
-import { individualStores } from '../../core/models/stores';
+import { individualStores, storeIds, storeSelection } from '../../core/models/stores';
 import { Component, computed, model } from '@angular/core';
 import { S } from '../../core/i18n/strings';
 
@@ -18,6 +18,7 @@ import { S } from '../../core/i18n/strings';
   `,
   styles: `
     div { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+    img {object-fit:contain}
     button { display:flex; align-items:center; gap:7px; padding:0 12px; height:50px; border-radius:14px;
       background:var(--mc-surface); border:1px solid var(--mc-divider); color:var(--mc-text); font:600 14px var(--mc-font) }
     [aria-pressed=true] { border-color:var(--mc-accent); background:color-mix(in srgb,var(--mc-accent) 9%,var(--mc-surface)) }
@@ -31,14 +32,11 @@ export class StoreSelector {
   readonly value = model.required<string>();
   readonly stores = individualStores;
   readonly t = S.create;
-  readonly allSelected = computed(() => this.value() === 'both');
-  readonly selected = computed(() => this.allSelected()
-    ? this.stores.map(store => store.value)
-    : this.value() ? [this.value()] : []);
+  readonly selected = computed(() => storeIds(this.value()));
 
   toggleStore(value: string) {
     const current = this.selected();
     const next = current.includes(value) ? current.filter(v => v !== value) : [...current, value];
-    this.value.set(next.length === this.stores.length ? 'both' : next[0] ?? '');
+    this.value.set(storeSelection(next));
   }
 }

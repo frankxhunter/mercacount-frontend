@@ -19,6 +19,9 @@ export class ApiError extends Error {
 
 // Mensajes de API.md (texto plano en inglés) → español. Los nombres exactos pueden variar un poco: se compara por fragmento.
 const KNOWN: { match: RegExp; kind: ApiErrorKind; message: string }[] = [
+  { match: /Carrefour catalog temporarily unavailable/i, kind: 'server', message: 'No se pudo cargar el catálogo de Carrefour. Vuelve a intentarlo en unos minutos o filtra por otra tienda.' },
+  { match: /Dia does not deliver/i, kind: 'validation', message: 'Dia no ofrece reparto en este código postal. Elige otra zona en las tiendas de la lista.' },
+  { match: /Missing original store|Invalid comparison stores/i, kind: 'validation', message: 'Elige al menos dos supermercados e incluye los de los productos de la lista.' },
   { match: /Comparison changed/i, kind: 'conflict', message: S.comparison.changed },
   { match: /Incompatible alternative/i, kind: 'validation', message: S.comparison.incompatible },
   { match: /^GOOGLE_LINK_REQUIRED$/, kind: 'forbidden', message: 'Entra con tu contraseña de MercaCount y vincula Google desde Perfil. Si aún no has confirmado tu correo, confírmalo primero.' },
@@ -29,9 +32,10 @@ const KNOWN: { match: RegExp; kind: ApiErrorKind; message: string }[] = [
   { match: /^GOOGLE_RECOVERY_UNAVAILABLE$/, kind: 'server', message: 'No se pudo enviar el código de confirmación. Inténtalo más tarde.' },
   { match: /^Invalid Google token$/, kind: 'forbidden', message: 'Google no pudo verificar la cuenta. Elige la cuenta y vuelve a intentarlo.' },
   { match: /lidl product no longer available/i, kind: 'validation', message: 'El artículo de Lidl ya no está disponible. Actualiza la búsqueda.' },
+  { match: /product no longer available/i, kind: 'validation', message: 'El artículo ya no está disponible. Actualiza la búsqueda.' },
   { match: /enter the price on the receipt/i, kind: 'validation', message: 'Falta un precio. Actualiza la compra e indica el importe del ticket.' },
   { match: /unknown list emoji/i, kind: 'validation', message: S.listEmoji.invalid },
-  { match: /contains products from another store/i, kind: 'validation', message: 'Hay productos de la otra tienda. Revisa también los recurrentes antes de cambiar.' },
+  { match: /contains products from another store/i, kind: 'validation', message: 'Hay productos de una tienda que has desmarcado. Revisa también los recurrentes antes de cambiar.' },
   { match: /product not allowed/i, kind: 'validation', message: 'Esta lista ya no admite productos de esa tienda.' },
   { match: /user is disabled/i, kind: 'user-disabled', message: S.errors.confirmEmail },
   { match: /set your postal code first/i, kind: 'postal-required', message: S.add.postalTitle },
