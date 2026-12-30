@@ -43,9 +43,10 @@ export interface NewItem {
   product: Product; quantity: number;
   kind: 'once' | 'recurring'; recurrence: Recurrence | null; participantIds: number[];
 }
-export interface OrderLine { store: string; productId: number; name: string; quantity: number; unitPriceCents: number; participantIds: number[]; }
-export interface Order { id: number; createdAt: string; purchaseDate: string; paidBy: number; shippingCents: number; shippingParticipantIds?: number[] | null; totalCents: number; lines: OrderLine[]; }
-export interface NewOrder { purchaseDate: string; paidBy: number; shippingCents: number; lines: { itemId: number; quantity: number; unitPriceCents?: number }[]; }
+export type Shares = Record<number, number>;
+export interface OrderLine { shares?: Shares; store: string; productId: number; name: string; quantity: number; unitPriceCents: number; participantIds: number[]; }
+export interface Order { shippingShares?: Shares; id: number; createdAt: string; purchaseDate: string; paidBy: number; shippingCents: number; shippingParticipantIds?: number[] | null; totalCents: number; lines: OrderLine[]; }
+export interface NewOrder { shippingShares?: Shares; purchaseDate: string; paidBy: number; shippingCents: number; lines: { itemId: number; quantity: number; unitPriceCents?: number; shares?: Shares }[]; }
 export interface Balance { userId: number; balanceCents: number; }
 
 export interface BranchDirectory { automatic: string | null; branches: Branch[]; }

@@ -22,6 +22,7 @@ const KNOWN: { match: RegExp; kind: ApiErrorKind; message: string }[] = [
   { match: /Carrefour catalog temporarily unavailable/i, kind: 'server', message: 'No se pudo cargar el catálogo de Carrefour. Vuelve a intentarlo en unos minutos o filtra por otra tienda.' },
   { match: /Dia does not deliver/i, kind: 'validation', message: 'Dia no ofrece reparto en este código postal. Elige otra zona en las tiendas de la lista.' },
   { match: /Missing original store|Invalid comparison stores/i, kind: 'validation', message: 'Elige al menos dos supermercados e incluye los de los productos de la lista.' },
+  { match: /Invalid order shares/i, kind: 'validation', message: 'El reparto ya no coincide con los precios o los miembros. Vuelve a abrir la compra para actualizarla.' },
   { match: /Comparison changed/i, kind: 'conflict', message: S.comparison.changed },
   { match: /Incompatible alternative/i, kind: 'validation', message: S.comparison.incompatible },
   { match: /^GOOGLE_LINK_REQUIRED$/, kind: 'forbidden', message: 'Entra con tu contraseña de MercaCount y vincula Google desde Perfil. Si aún no has confirmado tu correo, confírmalo primero.' },

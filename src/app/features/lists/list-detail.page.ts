@@ -13,7 +13,7 @@ import { S } from '../../core/i18n/strings';
 import { Balance, ListItem, NewItem, Order, ShoppingList, ShoppingZone } from '../../core/models';
 import { formatCents, shortDate } from '../../core/models/format';
 import { MemberView, toMemberViews } from '../../core/models/members';
-import { hasReliablePrice, splitCents } from '../../core/models/split';
+import { hasReliablePrice, splitCents, orderParts } from '../../core/models/split';
 import { MeService } from '../../core/services/me.service';
 import { Toast } from '../../core/services/toast.service';
 import { ListEventType, RealtimeService } from '../../core/realtime/realtime.service';
@@ -169,12 +169,12 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
     }));
     for (const l of o.lines) {
       const ids = l.participantIds.length ? l.participantIds : [o.paidBy];
-      splitCents(l.quantity * l.unitPriceCents, ids.length).forEach((c, i) => {
+      orderParts(l.quantity * l.unitPriceCents, ids, l.shares).forEach((c, i) => {
         const sec = map.get(ids[i]); if (!sec) return;
         sec.lines.push({ name: l.name + ' · ' + storeLabel(l.store), quantity: l.quantity, cents: c }); sec.subtotal += c;
       });
     }
-    if (o.shippingCents) splitCents(o.shippingCents, shippingIds.length).forEach((c, i) => {
+    if (o.shippingCents) orderParts(o.shippingCents, shippingIds, o.shippingShares).forEach((c, i) => {
       const section = map.get(shippingIds[i])!;
       section.shippingCents = c;
       section.subtotal += c;
