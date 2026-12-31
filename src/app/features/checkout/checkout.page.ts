@@ -60,8 +60,8 @@ interface Line { item: ListItem; checked: boolean; quantity: number; receipt?: s
               </details>
             }
             <button type="button" class="mc-row payer" (click)="payerOpen.set(true)" aria-haspopup="dialog">
-              <span class="grow">{{ payer()?.name }} adelanta el total
-                @if (!invalidSplit() && refund()) { <span class="mc-secondary">Recupera {{ refund() | cents }}</span> }
+              <span class="grow"><strong>{{ payer()?.name }} paga la compra</strong>
+                @if (!invalidSplit() && refund()) { <span class="mc-secondary">Le deben {{ refund() | cents }}</span> }
               </span>
               <span class="mc-link">Cambiar</span>
             </button>
