@@ -122,6 +122,7 @@ for (const width of [320, 1280]) test('tiendas a ' + width, async t => {
   assert.equal(await page.locator('mc-segment').count(), 1);
   await page.getByText('Mercadona y Lidl · 08204', { exact: false }).waitFor();
   await page.goto(origin + '/profile');
+  await page.getByText('Ubicación y tiendas', { exact: true }).click();
   const profileLidl = page.locator('mc-branch-picker[store="lidl"]');
   const profileMercadona = page.locator('mc-branch-picker[store="mercadona"]');
   await profileMercadona.locator('.toggle').click();
