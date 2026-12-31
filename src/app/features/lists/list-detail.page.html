@@ -108,7 +108,7 @@
           @if (tabLoading()) { <mc-skeletons [count]="3" /> }
           @else if (orders().length === 0) { <mc-state icon="cash-outline" [message]="s.balances.empty" /> }
           @else {
-            <div class="mc-card-row-like">
+            <div class="mc-stack-12">
               <mc-card-row>
                 <span slot="start" class="icon-circle"><ion-icon name="cash-outline" aria-hidden="true"></ion-icon></span>
                 <span class="mc-row-title">{{ summaryText() }}</span>

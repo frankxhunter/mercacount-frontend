@@ -54,7 +54,7 @@ ion-item-option { --background: var(--mc-negative); --color: var(--mc-on-negativ
 .amount { font-variant-numeric:tabular-nums; max-width:45%; overflow-wrap:anywhere; }
 .amount .mc-row-title { white-space:nowrap; }
 .actions {
-  flex:none; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px 14px;
+  flex:none; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px 16px;
   padding:10px 12px calc(12px + env(safe-area-inset-bottom)); background:var(--mc-bg); border-top:1px solid var(--mc-divider);
   mc-fab { position:static; }
   .pill { display:flex; align-items:center; }
@@ -62,7 +62,7 @@ ion-item-option { --background: var(--mc-negative); --color: var(--mc-on-negativ
   button:disabled { opacity:.55; }
 }
 @media (max-width:370px) {
-  .actions { gap:2px; padding-inline:6px; }
+  .actions { padding-inline:6px; }
   .pill button { font-size:14px; }
   .products mc-card-row { gap:8px; padding:10px 8px; }
 }
