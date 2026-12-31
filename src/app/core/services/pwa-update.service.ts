@@ -2,15 +2,30 @@ import { Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SwUpdate } from '@angular/service-worker';
 import { ToastController } from '@ionic/angular';
-import { exhaustMap, filter, fromEvent, merge, timer } from 'rxjs';
+import { exhaustMap, filter, firstValueFrom, from, fromEvent, merge, timeout, timer } from 'rxjs';
 import { S } from '../i18n/strings';
 
 @Injectable({ providedIn: 'root' })
 export class PwaUpdateService {
   private readonly toast = inject(ToastController);
 
+  private readonly updates = inject(SwUpdate);
+  private ready = false;
+  private showing = false;
+  readonly enabled = this.updates.isEnabled;
+
+  async check() {
+    if (!this.enabled || !navigator.onLine) throw new Error('Update unavailable');
+    if (!this.ready) {
+      const found = await firstValueFrom(from(this.updates.checkForUpdate()).pipe(timeout(15000)));
+      if (found) this.ready = true;
+    }
+    if (this.ready) void this.offerReload();
+    return this.ready;
+  }
+
   constructor() {
-    const updates = inject(SwUpdate);
+    const updates = this.updates;
     if (!updates.isEnabled) return;
 
     updates.versionUpdates.pipe(
@@ -32,6 +47,9 @@ export class PwaUpdateService {
   }
 
   private async offerReload() {
+    this.ready = true;
+    if (this.showing) return;
+    this.showing = true;
     const toast = await this.toast.create({
       message: S.update.ready,
       cssClass: 'mc-update',
@@ -45,5 +63,6 @@ export class PwaUpdateService {
     });
     await toast.present();
     await toast.onDidDismiss();
+    this.showing = false;
   }
 }

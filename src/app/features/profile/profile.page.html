@@ -1,0 +1,185 @@
+<ion-content>
+  <div class="mc-page">
+    <h1 class="mc-title">{{ t.title }}</h1>
+    @if (loading()) { <mc-skeletons [count]="3" /> }
+    @else if (error()) { <mc-state icon="alert-circle-outline" [message]="error()" [actionLabel]="common.retry" (action)="load()" /> }
+    @else {
+      <details class="identity">
+        <summary>
+          <span class="avatar" aria-hidden="true" [style.background]="color()">{{ initials() }}</span>
+          <span class="who">{{ me()?.displayName || 'Mi cuenta' }}
+            <small class="mc-secondary">{{ me()?.email }}</small>
+            <small class="edit">Editar perfil</small>
+          </span>
+        </summary>
+        <div class="body">
+          <div class="mc-field">
+            <label for="dn">{{ t.displayName }}</label>
+            <input id="dn" class="mc-input" maxlength="50" [ngModel]="name()" (ngModelChange)="name.set($event)" name="dn" (blur)="saveName()" (keydown.enter)="saveName()" />
+          </div>
+          <span class="mc-secondary">Color del avatar en este dispositivo</span>
+          <div class="palette">
+            @for (option of colors; track option.hex) {
+              <button type="button" [attr.aria-label]="option.label" [attr.aria-pressed]="color() === option.hex"
+                (click)="savePreference('avatar', option.hex)">
+                <span [style.background]="option.hex">@if (color() === option.hex) { ✓ }</span>
+              </button>
+            }
+          </div>
+        </div>
+      </details>
+
+      <h2 class="mc-section-label">Preferencias</h2>
+      <div class="group">
+        <details>
+          <summary><ion-icon [icon]="icons.locationOutline" />Ubicación y tiendas</summary>
+          <div class="body">
+            <div class="mc-field">
+              <label for="pc">{{ t.postal }}</label>
+              <mc-postal-input fieldId="pc" autocomplete="postal-code" [(postal)]="postal" (commit)="savePostal()" />
+              <span class="mc-secondary">{{ t.postalHelp }}</span>
+              @if (postalError()) { <span class="mc-error-text" role="alert">{{ postalError() }}</span> }
+              @if (catalogPreparing()) { <div class="mc-info-card alt" role="status">{{ t.catalogPreparing }}</div> }
+            </div>
+
+            <section aria-label="Mis tiendas">
+              <mc-branch-picker store="mercadona" (changed)="checkCatalog()" />
+              <mc-branch-picker store="lidl" />
+              <mc-branch-picker store="carrefour" />
+              <mc-branch-picker store="dia" />
+            </section>
+          </div>
+        </details>
+        <details (toggle)="listToggle($event)">
+          <summary><ion-icon name="list-outline" />Lista predeterminada</summary>
+          <div class="body mc-field">
+            <label for="start-list">Al iniciar en este dispositivo</label>
+            @if (listError()) {
+              <button class="mc-link" (click)="loadLists()">Reintentar carga de listas</button>
+            } @else if (lists(); as choices) {
+              <select id="start-list" class="mc-input" [ngModel]="startList()" (ngModelChange)="savePreference('startList', $event)">
+                <option value="">Mis listas</option>
+                @for (list of choices; track list.id) {
+                  <option [value]="list.id">{{ list.emoji }} {{ list.name }}</option>
+                }
+              </select>
+            } @else { <span role="status">Cargando listas…</span> }
+          </div>
+        </details>
+        <details>
+          <summary><ion-icon [icon]="icons.contrastOutline" />Apariencia <small class="mc-secondary">{{ t.themes[theme.choice()] }}</small></summary>
+          <div class="body">
+            <div class="mc-field">
+              <label id="th">{{ t.theme }}</label>
+              <mc-segment [options]="themes" [value]="theme.choice()" (valueChange)="setTheme($event)" ariaLabel="Tema" />
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <h2 class="mc-section-label">Cuenta</h2>
+      <div class="group">
+        <details>
+          <summary><ion-icon [icon]="icons.shieldCheckmarkOutline" />Acceso y seguridad</summary>
+          <div class="body">
+            @if (googleEnabled) {
+              <section class="mc-stack-12" aria-labelledby="google-profile">
+                <h2 id="google-profile" class="mc-section-label">Acceso</h2>
+                @if (me()?.googleLinked) {
+                  <div class="mc-info-card mc-row integration google-entry" role="status">
+                    <ion-icon [icon]="googleKey" aria-hidden="true" />
+                    <span class="mc-spacer"><strong>Google</strong><small class="mc-secondary">Cuenta vinculada</small></span>
+                    <ion-icon class="google-check" [icon]="googleCheck" aria-hidden="true" />
+                  </div>
+                } @else {
+                  <button type="button" class="mc-info-card mc-row integration google-entry"
+                    (click)="googleDialogOpen.set(true)">
+                    <ion-icon [icon]="googleKey" aria-hidden="true" />
+                    <span class="mc-spacer"><strong>Vincular Google</strong><small class="mc-secondary">Entra con Google en esta cuenta</small></span>
+                    <ion-icon name="chevron-forward" aria-hidden="true" />
+                  </button>
+                }
+              </section>
+              <ion-modal class="google-dialog" [isOpen]="googleDialogOpen()" [canDismiss]="canDismissGoogle"
+                aria-label="Vincular Google" (didDismiss)="resetGoogleDialog()">
+                <ng-template>
+                  <div class="google-dialog-body">
+                    <h2 class="mc-title-26">Vincular Google</h2>
+                    <p class="mc-secondary">Confirma tu contraseña y elige en Google el correo
+                      <strong class="google-dialog-email">{{ me()?.email }}</strong>.
+                    </p>
+                    <div class="mc-field">
+                      <label for="google-password">Contraseña de MercaCount</label>
+                      <input id="google-password" class="mc-input" type="password" autocomplete="current-password"
+                        [(ngModel)]="googlePassword" [disabled]="linkingGoogle()" />
+                    </div>
+                    @if (googleError()) { <p class="mc-error-text" role="alert">{{ googleError() }}</p> }
+                    @if (linkingGoogle()) { <p class="mc-secondary" role="status">Vinculando cuenta…</p> }
+                    <div class="google-dialog-actions">
+                      <mc-google-button [autoStart]="true" [disabled]="linkingGoogle() || !googlePassword"
+                        (credential)="linkGoogle($event)" />
+                      <button type="button" class="mc-link" [disabled]="linkingGoogle()"
+                        (click)="googleDialogOpen.set(false)">{{ common.cancel }}</button>
+                    </div>
+                  </div>
+                </ng-template>
+              </ion-modal>
+            }
+            <button type="button" class="mc-btn-outline delete-account" [disabled]="deletingAccount()"
+                    (click)="deleteAccount()">{{ t.deleteAccount }}</button>
+            @if (deletingAccount()) { <span class="mc-secondary" role="status">{{ t.deletingAccount }}</span> }
+            @if (deleteAccountError()) { <span class="mc-error-text" role="alert">{{ deleteAccountError() }}</span> }
+          </div>
+        </details>
+        <a routerLink="/profile/integrations/mcp"><ion-icon [icon]="puzzle" />Asistentes de IA (MCP)</a>
+      </div>
+
+      <h2 class="mc-section-label">Ayuda y soporte</h2>
+      <div class="group">
+        <details>
+          <summary><ion-icon [icon]="icons.helpCircleOutline" />Centro de ayuda</summary>
+          <div class="body">
+            <details><summary>¿Cómo comparto una lista?</summary>
+              <p>Abre la lista, entra en Miembros y comparte el enlace de invitación o muestra el código QR.</p></details>
+            <details><summary>¿Cómo cambio de tienda?</summary>
+              <p>En la configuración de la lista, elige la zona y la sucursal. La selección se comparte con los miembros. Cambiar tu perfil conserva la zona de las listas existentes.</p></details>
+            <details><summary>¿Cómo reparto la compra?</summary>
+              <p>Pulsa «Cerrar compra», elige quién paga y revisa los importes. Toca cada producto para ajustar los participantes antes de confirmar. Consulta las deudas en Saldos.</p></details>
+            <a class="mc-link" routerLink="/help/mcp">Cómo conectar un asistente</a>
+          </div>
+        </details>
+        <details>
+          <summary><ion-icon name="mail-outline" />Reportar un problema</summary>
+          <div class="body">
+            <p>Cuéntanos qué hiciste y qué ocurrió. Evita incluir contraseñas y datos personales.</p>
+            <a class="mc-link" [href]="reportUrl">Abrir correo</a>
+            <span class="mc-secondary">mercacount.info&#64;gmail.com</span>
+          </div>
+        </details>
+        <button (click)="shareApp()"><ion-icon name="share-outline" />Compartir MercaCount</button>
+      </div>
+
+      <h2 class="mc-section-label">Acerca de MercaCount</h2>
+      <div class="group">
+        <details>
+          <summary><ion-icon [icon]="icons.sparklesOutline" />Novedades</summary>
+          <div class="body">
+            <strong>Perfil personalizado</strong>
+            <p>Elige tu color y la lista que quieres abrir al entrar. Aquí también encontrarás ayuda y opciones para compartir la app.</p>
+            <strong>Reparto de la compra</strong>
+            <p>Revisa cuánto le deben a quien paga y ajusta el reparto de productos y envío antes de confirmar.</p>
+            <strong>Tiendas cercanas</strong>
+            <p>Usa el icono de ubicación junto al código postal para encontrar tu zona.</p>
+          </div>
+        </details>
+        @if (updates.enabled) {
+          <button (click)="checkUpdates()" [disabled]="checking()"><ion-icon name="refresh-outline" />{{ checking() ? 'Buscando…' : 'Buscar actualizaciones' }}</button>
+        }
+        <a routerLink="/privacy"><ion-icon [icon]="icons.lockClosedOutline" />Política de privacidad</a>
+        <a routerLink="/terms"><ion-icon [icon]="icons.documentTextOutline" />Términos de uso</a>
+      </div>
+      <button class="mc-btn-outline" [disabled]="deletingAccount()" (click)="logout()">{{ t.logout }}</button>
+    }
+    <small class="version mc-muted">{{ t.version }} {{ version }}</small>
+  </div>
+</ion-content>

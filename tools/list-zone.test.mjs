@@ -209,6 +209,7 @@ for (const width of [320, 1280]) test('zona de viaje a ' + width, async t => {
   for (const product of products) await page.getByLabel('Precio en euros de ' + product.name).fill('1,25');
   assert.deepEqual(writes, []);
   await page.goto(origin + '/profile');
+  await page.getByText('Ubicación y tiendas', { exact: true }).click();
   await page.locator('#pc').waitFor();
   assert.equal(await page.locator('#pc').inputValue(), '16002');
   const saved = page.waitForResponse(r => r.url().endsWith('/api/me') && r.request().method() === 'PATCH');

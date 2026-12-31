@@ -1,10 +1,15 @@
+import { ListsApi } from '../../core/api/lists.api';
+import { ShoppingList } from '../../core/models';
+import { ProfilePreferences } from '../../core/services/profile-preferences.service';
+import { ShareService } from '../../core/services/share.service';
+import { PwaUpdateService } from '../../core/services/pwa-update.service';
 import { PostalInput } from '../../shared/postal-input';
 import { BranchPicker } from '../catalog/branch-picker';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, computed, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AlertController, IonContent, IonIcon, IonModal } from '@ionic/angular';
-import { checkmarkCircleOutline, extensionPuzzleOutline, keyOutline } from 'ionicons/icons';
+import { contrastOutline, documentTextOutline, helpCircleOutline, locationOutline, lockClosedOutline, shieldCheckmarkOutline, sparklesOutline, checkmarkCircleOutline, extensionPuzzleOutline, keyOutline } from 'ionicons/icons';
 import { AuthService } from '../../core/auth/auth.service';
 import { CatalogApi } from '../../core/api/catalog.api';
 import { ApiError } from '../../core/i18n/api-error';
@@ -18,128 +23,11 @@ import { GoogleSignIn } from '../auth/google-sign-in';
 
 declare const APP_VERSION: string;
 
-/** Perfil: nombre visible, código postal (con aviso del catálogo), tema y cerrar sesión. */
 @Component({
   selector: 'mc-profile-page',
   imports: [PostalInput, BranchPicker, IonContent, IonIcon, IonModal, RouterLink, FormsModule, McSegment, McSkeletons, McState, GoogleButton],
-  styles: `.integration { color:var(--mc-text); min-height:64px; }
-    .version { display:block; text-align:center; font-size:12px; line-height:1.5; user-select:text; }
-    .integration ion-icon { font-size:21px; color:var(--mc-accent); }
-    .integration small { display:block; margin-top:2px; }
-    .google-entry { width:100%; text-align:start; font:inherit; }
-    .google-entry ion-icon.google-check { color:var(--mc-positive); }
-    ion-modal.google-dialog {
-      --width:min(calc(100% - 2rem), 26rem);
-      --height:fit-content;
-      --max-height:calc(100dvh - 2rem);
-      --border-radius:20px;
-      --background:var(--mc-surface);
-    }
-    .google-dialog-body {
-      display:grid; gap:1rem; padding:1.25rem;
-      max-height:calc(100dvh - 2rem); overflow-y:auto;
-    }
-    .google-dialog-body p, .google-dialog-body h2 { margin:0; }
-    .google-dialog-body .mc-input { background:var(--mc-surface-2); }
-    .google-dialog-email { overflow-wrap:anywhere; }
-    .google-dialog-actions { display:grid; gap:.625rem; }
-    .google-dialog-actions mc-google-button { min-width:0; }
-    .google-dialog-actions .mc-link { min-height:44px; }
-    .delete-account { color:var(--mc-negative); border-color:currentColor; }`,
-  template: `<ion-content>
-    <div class="mc-page" style="max-width:480px">
-      <h1 class="mc-title">{{ t.title }}</h1>
-      @if (loading()) { <mc-skeletons [count]="3" /> }
-      @else if (error()) { <mc-state icon="alert-circle-outline" [message]="error()" [actionLabel]="common.retry" (action)="load()" /> }
-      @else {
-        <p class="mc-muted" style="margin:-6px 0 0">{{ me()?.email }}</p>
-
-        <div class="mc-field">
-          <label for="dn">{{ t.displayName }}</label>
-          <input id="dn" class="mc-input" maxlength="50" [ngModel]="name()" (ngModelChange)="name.set($event)" name="dn" (blur)="saveName()" (keydown.enter)="saveName()" />
-        </div>
-
-        <div class="mc-field">
-          <label for="pc">{{ t.postal }}</label>
-          <mc-postal-input fieldId="pc" autocomplete="postal-code" [(postal)]="postal" (commit)="savePostal()" />
-          <span class="mc-secondary">{{ t.postalHelp }}</span>
-          @if (postalError()) { <span class="mc-error-text" role="alert">{{ postalError() }}</span> }
-          @if (catalogPreparing()) { <div class="mc-info-card alt" role="status">{{ t.catalogPreparing }}</div> }
-        </div>
-
-        <section aria-label="Mis tiendas">
-          <mc-branch-picker store="mercadona" (changed)="checkCatalog()" />
-          <mc-branch-picker store="lidl" />
-          <mc-branch-picker store="carrefour" />
-          <mc-branch-picker store="dia" />
-        </section>
-
-        <div class="mc-field">
-          <label id="th">{{ t.theme }}</label>
-          <mc-segment [options]="themes" [value]="theme.choice()" (valueChange)="setTheme($event)" ariaLabel="Tema" />
-        </div>
-
-        <section class="mc-stack-12" aria-labelledby="integrations">
-          <h2 id="integrations" class="mc-section-label">Integraciones</h2>
-          <a class="mc-info-card mc-row integration" routerLink="/profile/integrations/mcp">
-            <ion-icon [icon]="puzzle" aria-hidden="true" />
-            <span class="mc-spacer"><strong>Servidor MCP</strong><small class="mc-secondary">Conecta tus listas y Mercadona con tu asistente</small></span>
-            <ion-icon name="chevron-forward" aria-hidden="true" />
-          </a>
-        </section>
-        @if (googleEnabled) {
-          <section class="mc-stack-12" aria-labelledby="google-profile">
-            <h2 id="google-profile" class="mc-section-label">Acceso</h2>
-            @if (me()?.googleLinked) {
-              <div class="mc-info-card mc-row integration google-entry" role="status">
-                <ion-icon [icon]="googleKey" aria-hidden="true" />
-                <span class="mc-spacer"><strong>Google</strong><small class="mc-secondary">Cuenta vinculada</small></span>
-                <ion-icon class="google-check" [icon]="googleCheck" aria-hidden="true" />
-              </div>
-            } @else {
-              <button type="button" class="mc-info-card mc-row integration google-entry"
-                (click)="googleDialogOpen.set(true)">
-                <ion-icon [icon]="googleKey" aria-hidden="true" />
-                <span class="mc-spacer"><strong>Vincular Google</strong><small class="mc-secondary">Entra con Google en esta cuenta</small></span>
-                <ion-icon name="chevron-forward" aria-hidden="true" />
-              </button>
-            }
-          </section>
-          <ion-modal class="google-dialog" [isOpen]="googleDialogOpen()" [canDismiss]="canDismissGoogle"
-            aria-label="Vincular Google" (didDismiss)="resetGoogleDialog()">
-            <ng-template>
-              <div class="google-dialog-body">
-                <h2 class="mc-title-26">Vincular Google</h2>
-                <p class="mc-secondary">Confirma tu contraseña y elige en Google el correo
-                  <strong class="google-dialog-email">{{ me()?.email }}</strong>.
-                </p>
-                <div class="mc-field">
-                  <label for="google-password">Contraseña de MercaCount</label>
-                  <input id="google-password" class="mc-input" type="password" autocomplete="current-password"
-                    [(ngModel)]="googlePassword" [disabled]="linkingGoogle()" />
-                </div>
-                @if (googleError()) { <p class="mc-error-text" role="alert">{{ googleError() }}</p> }
-                @if (linkingGoogle()) { <p class="mc-secondary" role="status">Vinculando cuenta…</p> }
-                <div class="google-dialog-actions">
-                  <mc-google-button [autoStart]="true" [disabled]="linkingGoogle() || !googlePassword"
-                    (credential)="linkGoogle($event)" />
-                  <button type="button" class="mc-link" [disabled]="linkingGoogle()"
-                    (click)="googleDialogOpen.set(false)">{{ common.cancel }}</button>
-                </div>
-              </div>
-            </ng-template>
-          </ion-modal>
-        }
-        <div class="mc-spacer"></div>
-        <button type="button" class="mc-btn-outline" [disabled]="deletingAccount()" (click)="logout()">{{ t.logout }}</button>
-        <button type="button" class="mc-btn-outline delete-account" [disabled]="deletingAccount()"
-                (click)="deleteAccount()">{{ t.deleteAccount }}</button>
-        @if (deletingAccount()) { <span class="mc-secondary" role="status">{{ t.deletingAccount }}</span> }
-        @if (deleteAccountError()) { <span class="mc-error-text" role="alert">{{ deleteAccountError() }}</span> }
-      }
-      <small class="version mc-muted">{{ t.version }} {{ version }}</small>
-    </div>
-  </ion-content>`,
+  styleUrl: './profile.page.scss',
+  templateUrl: './profile.page.html',
 })
 export class ProfilePage implements OnInit {
   protected readonly puzzle = extensionPuzzleOutline;
@@ -168,12 +56,80 @@ export class ProfilePage implements OnInit {
   protected readonly canDismissGoogle = async () => !this.linkingGoogle();
   protected googlePassword = '';
 
+  protected readonly icons = { contrastOutline, documentTextOutline, helpCircleOutline, locationOutline, lockClosedOutline, shieldCheckmarkOutline, sparklesOutline };
+  private readonly preferences = inject(ProfilePreferences);
+  private readonly listApi = inject(ListsApi);
+  private readonly share = inject(ShareService);
+  protected readonly updates = inject(PwaUpdateService);
+  protected readonly checking = signal(false);
+  protected readonly colors = [
+    { label: 'Coral', hex: '#ff926e' }, { label: 'Menta', hex: '#86dfbd' },
+    { label: 'Cielo', hex: '#94cdfc' }, { label: 'Lavanda', hex: '#c4acf8' },
+    { label: 'Miel', hex: '#ffcf63' },
+  ];
+  protected readonly color = signal(this.colors[0].hex);
+  protected readonly initials = computed(() => {
+    const name = this.me()?.displayName?.trim() || this.me()?.email.split('@')[0] || '?';
+    return name.split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
+  });
+  protected readonly lists = signal<ShoppingList[] | null>(null);
+  protected readonly listError = signal(false);
+  protected readonly startList = signal('');
+  protected readonly reportUrl = 'mailto:mercacount.info@gmail.com?subject=' +
+    encodeURIComponent('Problema en MercaCount ' + this.version) +
+    '&body=' + encodeURIComponent('Pasos para reproducirlo:\n\nQué ocurrió:\n\nQué esperaba:\n');
+
+  protected listToggle(event: Event) {
+    if ((event.target as HTMLDetailsElement).open) void this.loadLists();
+  }
+
+  protected async loadLists() {
+    this.listError.set(false);
+    this.lists.set(null);
+    try {
+      const choices = await this.listApi.list();
+      if (!choices.some(list => String(list.id) === this.startList())) this.startList.set('');
+      this.lists.set(choices);
+    } catch { this.listError.set(true); }
+  }
+
+  protected async savePreference(key: 'avatar' | 'startList', value: string) {
+    const me = this.me();
+    if (!me) return;
+    const field = key === 'avatar' ? this.color : this.startList;
+    const previous = field();
+    field.set(value);
+    try { await this.preferences.save(me.id, key, value); }
+    catch {
+      field.set(previous);
+      this.toast.show('No se pudo guardar en este dispositivo.');
+    }
+  }
+
+  protected async shareApp() {
+    try {
+      const result = await this.share.share('MercaCount', 'Organiza la compra y reparte gastos con MercaCount.', 'https://www.mercacount.app/about');
+      if (result === 'copied') this.toast.show('Enlace copiado');
+    } catch { this.toast.show('No se pudo compartir el enlace.'); }
+  }
+
+  protected async checkUpdates() {
+    this.checking.set(true);
+    try {
+      if (!await this.updates.check()) this.toast.show('Tienes la última versión.');
+    } catch { this.toast.show('No se pudieron comprobar las actualizaciones.'); }
+    finally { this.checking.set(false); }
+  }
+
   ngOnInit() { this.load(); }
 
   async load() {
     this.loading.set(true); this.error.set('');
     try {
       const me = await this.meSvc.load(true);
+      const avatar = await this.preferences.read(me.id, 'avatar').catch(() => null);
+      this.color.set(this.colors.find(c => c.hex === avatar)?.hex ?? this.colors[0].hex);
+      this.startList.set(await this.preferences.read(me.id, 'startList').catch(() => null) ?? '');
       this.name.set(me.displayName ?? ''); this.postal.set(me.postalCode ?? '');
       if (me.postalCode) this.checkCatalog();
     } catch (e) { this.error.set(e instanceof ApiError ? e.userMessage : S.common.generic); }

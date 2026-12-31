@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, publicOnlyGuard } from './core/guards/auth.guards';
+import { authGuard, publicOnlyGuard, startListGuard } from './core/guards/auth.guards';
 
 export const routes: Routes = [
   // Públicas
@@ -31,7 +31,7 @@ export const routes: Routes = [
     path: '', canActivate: [authGuard],
     loadComponent: () => import('./features/tabs/tabs.page').then((m) => m.TabsPage),
     children: [
-      { path: 'lists', loadComponent: () => import('./features/lists/lists.page').then((m) => m.ListsPage) },
+      { path: 'lists', canActivate: [startListGuard], loadComponent: () => import('./features/lists/lists.page').then((m) => m.ListsPage) },
       { path: 'profile', loadComponent: () => import('./features/profile/profile.page').then((m) => m.ProfilePage) },
       { path: '', pathMatch: 'full', redirectTo: 'lists' },
     ],

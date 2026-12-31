@@ -1,3 +1,4 @@
+import { ProfilePreferences } from './profile-preferences.service';
 import { takeMcpRoute } from '../auth/mcp-return';
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -10,6 +11,7 @@ import { Toast } from './toast.service';
 /** Guarda el código de /join/:code y lo acepta tras iniciar sesión. */
 @Injectable({ providedIn: 'root' })
 export class SessionFlow {
+  private readonly preferences = inject(ProfilePreferences);
   private readonly store = inject(Storage);
   private readonly lists = inject(ListsApi);
   private readonly router = inject(Router);
@@ -45,6 +47,6 @@ export class SessionFlow {
     }
     const code = await this.getPending();
     if (code) { await this.accept(code); return; }
-    await this.router.navigateByUrl('/lists', { replaceUrl: true });
+    await this.router.navigateByUrl(await this.preferences.startUrl(), { replaceUrl: true });
   }
 }

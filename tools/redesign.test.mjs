@@ -209,6 +209,7 @@ test('primera lista, detalle, comparación y cierre en ambos temas', async (t) =
     assert.deepEqual(order.shippingShares, {2:100, 3:20, 4:20, 5:20, 6:20, 7:20});
     assert.equal(order.lines.at(-1).unitPriceCents, 129);
     await page.goto(origin + '/profile');
+    await page.locator('summary').filter({ hasText: 'Apariencia' }).click();
     const opposite = theme === 'dark' ? 'Claro' : 'Oscuro';
     await page.locator('ion-segment-button').filter({ hasText: opposite }).click();
     await page.waitForFunction(

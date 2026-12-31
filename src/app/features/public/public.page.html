@@ -2,7 +2,8 @@
   <div class="public-page">
     <header>
       <a routerLink="/about" aria-label="MercaCount, portada"><mc-logo variant="wordmark" [width]="144" /></a>
-      <a class="mc-link" routerLink="/login">Entrar</a>
+      @if (auth.loggedIn()) { <a class="mc-link" routerLink="/profile">Perfil</a> }
+      @else { <a class="mc-link" routerLink="/login">Entrar</a> }
     </header>
 
     @switch (page) {
