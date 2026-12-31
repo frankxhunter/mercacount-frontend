@@ -9,3 +9,7 @@ export function splitCents(total: number, parts: number): number[] {
 export function hasReliablePrice(product: { unitPriceCents: number }): boolean {
   return product.unitPriceCents > 0;
 }
+
+export function orderParts(total: number, ids: number[], shares?: Record<number, number>): number[] {
+  return shares && Object.keys(shares).length ? ids.map(id => shares[id]) : splitCents(total, ids.length);
+}

@@ -78,9 +78,9 @@ export const S = {
     mine: { title: 'Mis artículos', text: 'Es lo que te toca pagar por tus productos y tu parte de los compartidos.' },
     kind: { title: 'Puntual o recurrente', text: 'Un producto puntual se compra una vez. Uno recurrente vuelve a la lista con la frecuencia que elijas.' },
     audience: { title: '¿Para quién?', text: 'El precio del producto se reparte a partes iguales entre las personas que selecciones.' },
-    checkout: { title: 'Cerrar compra', text: 'Revisa lo que compraste y quién pagó. Al confirmar, se guarda el pedido y se actualizan los saldos.' },
+    checkout: { title: 'Cerrar compra', text: 'Revisa los productos y quién pagó. Antes de confirmar puedes ajustar cuánto corresponde a cada persona por los productos y el envío.' },
     balances: { title: 'Saldos', text: 'Comparamos lo que has pagado con tu parte de las compras para calcular cuánto debes o cuánto te deben.' },
-    payer: { title: 'Paga', text: 'Elige a la persona que adelantó el dinero de la compra.' },
+    payer: { title: '¿Quién paga la compra?', text: 'Elige quién paga en la tienda. MercaCount calcula cuánto le debe cada persona según el reparto.' },
     now: { title: 'Añadir ya', text: 'Añade este producto a la lista actual sin esperar a la próxima fecha programada.' },
     mcp: { title: 'Servidor MCP', text: 'Es la conexión que permite a un asistente de IA gestionar tus listas desde el chat con los permisos que le concedas.' },
   },
@@ -144,7 +144,7 @@ export const S = {
     },
   },
   checkout: {
-    title: 'Cerrar compra', subtitle: 'Desmarca lo que no ha llegado y ajusta cantidades.', purchaseDate: 'Fecha de compra', shipping: 'Gastos de envío', pays: 'Paga',
+    title: 'Cerrar compra', subtitle: 'Desmarca lo que no ha llegado y ajusta cantidades.', purchaseDate: 'Fecha de compra', shipping: 'Gastos de envío', pays: '¿Quién paga?',
     total: 'Total', confirm: 'Confirmar pedido', notIn: 'No entra en este pedido', saved: 'Pedido guardado. A repartir.',
   },
   create: {
