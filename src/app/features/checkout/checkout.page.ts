@@ -11,19 +11,19 @@ import { ApiError } from '../../core/i18n/api-error';
 import { S } from '../../core/i18n/strings';
 import { ListItem } from '../../core/models';
 import { allocate, Draft, validAmount } from './allocation';
-import { centsFromEuros, eurosFromCents, formatCents } from '../../core/models/format';
+import { centsFromEuros, eurosFromCents } from '../../core/models/format';
 import { MemberView, toMemberViews } from '../../core/models/members';
 import { MeService } from '../../core/services/me.service';
 import { Toast } from '../../core/services/toast.service';
 import { CentsPipe } from '../../shared/pipes/cents.pipe';
-import { McHelp, McAvatar, McCheckRow, McSheet, McSkeletons, McState } from '../../shared/components';
+import { McHelp, McTile, McAvatar, McCheckRow, McSheet, McSkeletons, McState } from '../../shared/components';
 
 interface Line { item: ListItem; checked: boolean; quantity: number; receipt?: string; }
 
 /** Cerrar compra (artboard Cerrar), ruta /lists/:id/checkout. */
 @Component({
   selector: 'mc-checkout-page',
-  imports: [McHelp, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, McCheckRow, McAvatar, McSheet, McSkeletons, McState, CentsPipe],
+  imports: [McHelp, McTile, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, McCheckRow, McAvatar, McSheet, McSkeletons, McState, CentsPipe],
   template: `<ion-header><ion-toolbar style="--background:var(--mc-bg);padding-top:env(safe-area-inset-top)">
       <ion-buttons slot="start">
         @if (reviewing()) {
@@ -34,42 +34,54 @@ interface Line { item: ListItem; checked: boolean; quantity: number; receipt?: s
       <div class="mc-page" style="padding-top:8px">
         <div class="mc-stack-12">
           <h1 class="mc-title-24">{{ reviewing() ? 'Reparto por persona' : t.title }}</h1>
-          <p class="mc-muted" style="margin:0">{{ reviewing() ? 'Los cambios solo afectan a este pedido.' : t.subtitle }}</p>
+          @if (!reviewing()) { <p class="mc-muted">{{ t.subtitle }}</p> }
         </div>
         @if (loading()) { <mc-skeletons [count]="4" /> }
         @else if (error()) { <mc-state icon="alert-circle-outline" [message]="error()" [actionLabel]="common.retry" (action)="load()" /> }
         @else if (lines().length === 0) { <mc-state icon="basket-outline" [message]="lists.itemsEmpty" /> }
         @else {
           @if (reviewing()) {
-          <button type="button" class="mc-info-card mc-row pays" (click)="payerOpen.set(true)" aria-haspopup="dialog">
-            <span class="mc-spacer">Adelanta el total</span>
-            <strong>{{ payer()?.name }}</strong>
-            <ion-icon name="chevron-down" aria-hidden="true"></ion-icon>
-          </button>
-          <button type="button" class="mc-link jump" (click)="adjustments.scrollIntoView()">Ajustar productos y envío ↓</button>
-          <div class="mc-info-card" #totals>
+          <section class="mc-info-card totals">
             @for (row of summary(); track row.member.userId) {
-              <div class="mc-row person">
-                <mc-avatar [initial]="row.member.initial" [color]="row.member.color" [label]="row.member.name" />
-                <div class="grow">
-                  <strong>{{ row.member.name }}</strong>
-                  <div class="mc-secondary">{{ row.products | cents }} en productos · {{ row.shipping | cents }} de envío</div>
+              <details class="person">
+                <summary>
+                  <mc-avatar [initial]="row.member.initial" [color]="row.member.color" [label]="row.member.name" />
+                  <span class="grow">{{ row.member.name }}</span>
+                  <strong>{{ row.products + row.shipping | cents }}</strong>
+                </summary>
+                <div class="mc-secondary breakdown">
+                  @for (entry of entries(); track entry.key) {
+                    @if (entry.shares[row.member.userId]; as amount) {
+                      <div class="mc-row"><span class="grow">{{ entry.name }}</span>{{ amount | cents }}</div>
+                    }
+                  }
+                  @if (!row.products && !row.shipping) { Sin gastos asignados }
                 </div>
-                <strong>{{ row.products + row.shipping | cents }}</strong>
-              </div>
+              </details>
             }
-            @if (!invalidSplit()) {
-              <div class="mc-secondary">{{ payer()?.name }} recupera {{ refund() | cents }} de esta compra.</div>
-            }
-          </div>
-          <h2 #adjustments class="mc-row-title">Ajustar el reparto</h2>
-          <p class="mc-secondary">Marca quién comparte cada gasto. Escribe una cantidad para fijarla y deja los demás campos vacíos para repartir el resto a partes iguales.</p>
+            <button type="button" class="mc-row payer" (click)="payerOpen.set(true)" aria-haspopup="dialog">
+              <span class="grow">{{ payer()?.name }} adelanta el total
+                @if (!invalidSplit() && refund()) { <span class="mc-secondary">Recupera {{ refund() | cents }}</span> }
+              </span>
+              <span class="mc-link">Cambiar</span>
+            </button>
+          </section>
+          <h2 class="mc-row-title">Ajustar reparto</h2>
+          <section class="mc-info-card expenses">
           @for (entry of entries(); track entry.key) {
-            <details class="mc-info-card expense">
-              <summary>
-                <span class="grow">{{ entry.name }}<span class="mc-secondary split-preview">{{ entry.preview }}</span></span>
-                <strong>{{ entry.total | cents }}</strong>
-              </summary>
+            <div class="expense-row">
+              @if (entry.product; as product) {
+                <mc-tile [productId]="product.id" [src]="product.imageUrl" [name]="product.name" [store]="product.store" [size]="42" />
+              } @else {
+                <ion-icon name="basket-outline" aria-hidden="true" />
+              }
+              <details class="expense">
+                <summary>
+                  <span class="grow">{{ entry.title }}<span class="mc-secondary split-preview">{{ entry.preview }}</span></span>
+                  <strong>{{ entry.total | cents }}</strong>
+                </summary>
+                <div class="editor">
+                <p class="mc-secondary">Marca quién participa. Fija importes en euros o deja campos vacíos para repartir el resto.</p>
               @for (m of members(); track m.userId) {
                 @let selected = entry.draft.ids.includes(m.userId);
                 <div class="mc-row choice">
@@ -85,10 +97,13 @@ interface Line { item: ListItem; checked: boolean; quantity: number; receipt?: s
                 </div>
               }
               <button type="button" class="mc-link" (click)="saveDraft(entry.key, {ids: entry.draft.ids, amounts: {}})">A partes iguales</button>
-            </details>
-            @if (entry.error) { <div class="mc-error-text" role="alert">{{ entry.name }} · {{ entry.error }}</div> }
+                </div>
+              </details>
+            </div>
+            @if (entry.error) { <div class="mc-error-text" role="alert">{{ entry.error }}</div> }
           }
-          <button type="button" class="mc-link jump" (click)="totals.scrollIntoView()">Volver al resumen ↑</button>
+          </section>
+          <p class="mc-secondary">Los cambios solo afectan a este pedido.</p>
           } @else {
           <div class="receipt">
             @for (l of lines(); track l.item.id; let i = $index) {
@@ -147,19 +162,31 @@ interface Line { item: ListItem; checked: boolean; quantity: number; receipt?: s
       }
     </mc-sheet>`,
   styles: `
-    .jump { min-height: 44px; text-align: left; }
     .back { padding: 12px; }
-    .pays strong { overflow-wrap: anywhere; min-width: 0; }
-    .person,.choice { padding: 8px 0; min-height: 48px; }
-    .person + .person,.choice { border-top: 1px solid var(--mc-divider); }
+    .totals,.expenses { padding: 0 14px; }
+    summary,.payer { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; }
+    summary::-webkit-details-marker { display:none; }
+    summary::after { content: ''; width: 7px; height: 7px; border-right: 2px solid; border-bottom: 2px solid; transform: rotate(45deg); margin: 0 2px 4px; color: var(--mc-text-muted); flex:none; }
+    details[open] > summary::after { transform:rotate(225deg); margin: 4px 2px 0; }
+    summary strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .person summary { min-height: 52px; }
+    .person strong { font-size: 18px; }
+    .breakdown { padding: 0 0 10px 42px; line-height: 1.8; }
+    .payer { text-align:left; width:100%; padding:12px 0; background:none; color:inherit; font:inherit; }
+    .payer .mc-secondary { display:block; margin-top:3px; }
+    .person + .person,.choice,.expense-row + .expense-row,.payer { border-top: 1px solid var(--mc-divider); }
+    .expense-row { display:flex; gap:12px; }
+    .expense-row > ion-icon,mc-tile { margin-top:13px; }
+    .expense-row > ion-icon { width:42px; height:42px; padding:9px; box-sizing:border-box; background:var(--mc-surface-2); border-radius:12px; }
+    .expense { flex:1; min-width:0; }
+    .expense summary { min-height:68px; padding: 8px 0; }
+    .editor { margin-left:-54px; padding:6px 0; }
+    .editor p { margin-bottom:10px; }
+    .choice { padding: 6px 0; }
     .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .amount { width: 92px; text-align: right; }
     .choice label { min-height: 44px; cursor: pointer; }
     .choice input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(--mc-accent); }
-    .expense summary { display: flex; gap: 8px; align-items: baseline; cursor: pointer; font-weight: 700; }
-    .expense summary::after { content: '⌄'; color: var(--mc-accent); }
-    .expense[open] summary::after { transform: rotate(180deg); }
-    .expense[open] summary { padding-bottom: 12px; }
     .split-preview { display: block; margin-top: 5px; font-weight: 400; }
     .expense button { min-height: 44px; }
     h2,p { margin: 0; }
@@ -236,16 +263,18 @@ export class CheckoutPage implements OnInit {
   private drafts = signal<Record<string, Draft>>({});
   entries = computed(() => {
     const names = new Map(this.members().map(m => [m.userId, m.name]));
-    const expense = (key: string, name: string, total: number, ids: number[]) => {
+    const expense = (key: string, name: string, total: number, ids: number[], line?: Line) => {
       const draft = this.drafts()[key] ?? { ids, amounts: {} };
       const result = allocate(total, draft);
-      const preview = draft.ids.map(id => names.get(id) + ' ' + formatCents(result.shares[id] ?? 0)).join(' · ');
-      return { key, name, preview, ...result };
+      const title = line ? line.quantity + ' × ' + line.item.product.name : name;
+      const participants = draft.ids.map(id => names.get(id));
+      const compact = participants.length > 2 ? participants.length + ' personas' : participants.join(' y ');
+      return { key, name, title, product: line?.item.product, preview: compact || 'Sin asignar', ...result };
     };
     const entries = this.lines().filter(l => l.checked).map(l => {
       const ids = l.item.participantIds.filter(id => names.has(id));
       return expense(String(l.item.id), l.quantity + ' × ' + l.item.product.name + ' · ' + storeLabel(l.item.product.store),
-        l.quantity * this.price(l), ids.length ? ids : [this.payerId()!]);
+        l.quantity * this.price(l), ids.length ? ids : [this.payerId()!], l);
     });
     if (this.shippingCents()) entries.unshift(expense('shipping', this.t.shipping, this.shippingCents(), [...names.keys()]));
     return entries;

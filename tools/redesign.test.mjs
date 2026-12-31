@@ -196,11 +196,11 @@ test('primera lista, detalle, comparación y cierre en ambos temas', async (t) =
     const milk = page.locator('.expense').nth(1);
     await milk.locator('summary').click();
     await milk.getByLabel(/Max · 6 × Leche/).fill('4,25');
-    await page.getByText('Ana 1,75 € · Max 4,25 €').waitFor();
+    await page.locator('.person').nth(1).getByText('5,25 €').waitFor();
     await page.getByRole('button', {name: /Editar compra/}).click();
     assert.equal(order, undefined);
     await review.click();
-    await page.getByText('Ana 1,75 € · Max 4,25 €').waitFor();
+    await page.locator('.person').nth(1).getByText('5,25 €').waitFor();
     await confirm.click();
     await page.waitForURL(/tab=pedidos/);
     assert.equal(order.shippingCents, 200);
