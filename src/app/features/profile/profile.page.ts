@@ -108,7 +108,7 @@ export class ProfilePage implements OnInit {
 
   protected async shareApp() {
     try {
-      const result = await this.share.share('MercaCount', 'Organiza la compra y reparte gastos con MercaCount.', 'https://www.mercacount.app/about');
+      const result = await this.share.share('MercaCount', 'Organiza la compra y reparte gastos con MercaCount.', 'https://mercacount.app/');
       if (result === 'copied') this.toast.show('Enlace copiado');
     } catch { this.toast.show('No se pudo compartir el enlace.'); }
   }

@@ -59,7 +59,7 @@ for (const width of [320, 1280]) test('Perfil, preferencias y arranque a ' + wid
   await open('Reportar un problema');
   assert.match(await page.getByText('Abrir correo').getAttribute('href'), /^mailto:.*subject=/);
   await page.getByText('Compartir MercaCount').click();
-  assert.equal(await page.evaluate(() => window.shared), 'https://www.mercacount.app/about');
+  assert.equal(await page.evaluate(() => window.shared), 'https://mercacount.app/');
   await open('Novedades');
   await page.getByText('Perfil personalizado').waitFor();
   assert.ok(await page.locator('.mc-page').last().evaluate(el => el.scrollWidth <= el.clientWidth));
@@ -84,10 +84,9 @@ for (const width of [320, 1280]) test('Perfil, preferencias y arranque a ' + wid
   await open('Editar perfil');
   assert.equal(await page.getByRole('button', { name: 'Coral' }).getAttribute('aria-pressed'), 'true');
   for (const route of ['/privacy', '/terms']) {
-    await page.locator('mc-profile-page a[href="' + route + '"]').click();
-    await page.waitForURL(origin + route);
-    await page.locator('.public-page:visible header').getByText('Perfil').click();
-    await page.waitForURL(origin + '/profile');
+    const link = page.locator('mc-profile-page a[href="https://mercacount.app' + route + '"]');
+    assert.equal(await link.getAttribute('target'), '_blank');
+    assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
   }
   me.id = 8;
   lists.pop();

@@ -150,3 +150,9 @@ El backend no estaba compilado ni probado al escribir esto.
 ### Calidad
 - No hay pruebas unitarias ni E2E en el repositorio; se comprobó a mano el flujo completo contra `tools/fake-api.mjs` (registro, confirmación, login, listas, invitación, búsqueda, recurrentes, cierre de compra y saldos).
 - Falta probar el refresco de token con expiraciones reales y la invitación con dos usuarios distintos (`/join/:code`) contra el backend real.
+
+## Web pública y compatibilidad
+
+Integra estos enlaces después de validar Astro en mercacount.app. El registro, el acceso, Perfil y MCP abren los artículos externos en una pestaña independiente. Conserva las páginas de www en /about, /privacy, /terms y /help/mcp mientras haya clientes antiguos o redirecciones 301 en caché. No redirijas www de vuelta al dominio raíz. La PWA, invitaciones, confirmaciones, propuestas y consentimiento siguen en www.
+
+Tras compilar, ejecuta `node --test tools/*.test.mjs` con Chrome y Playwright. Las pruebas public-routes y mcp-ui simulan API, Google y navegación. public-offline usa el service worker real en bucle local. Para probar una actualización, indica en PREVIOUS_BUILD la ruta absoluta de la carpeta browser de la compilación anterior y ejecuta `node --test tools/public-offline.test.mjs`.

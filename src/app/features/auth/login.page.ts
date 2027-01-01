@@ -51,9 +51,9 @@ import { GoogleAccess } from './google-access';
 
       <div class="mc-center">{{ t.firstTime }} <a class="mc-link" routerLink="/register" style="display:inline-block;min-height:44px;line-height:44px">{{ t.createAccount }}</a></div>
       <nav class="mc-center mc-secondary" aria-label="Información de MercaCount">
-        <a class="mc-link" routerLink="/about">Sobre MercaCount</a> ·
-        <a class="mc-link" routerLink="/privacy">Privacidad</a> ·
-        <a class="mc-link" routerLink="/terms">Términos</a>
+        <a class="mc-link" href="https://mercacount.app/about" target="_blank" rel="noopener noreferrer">Sobre MercaCount</a> ·
+        <a class="mc-link" href="https://mercacount.app/privacy" target="_blank" rel="noopener noreferrer">Privacidad</a> ·
+        <a class="mc-link" href="https://mercacount.app/terms" target="_blank" rel="noopener noreferrer">Términos</a>
       </nav>
     </div>
   </ion-content>`,

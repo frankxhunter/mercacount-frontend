@@ -1,6 +1,6 @@
 <ion-content>
   <main class="mc-page">
-    <nav><a class="mc-link" routerLink="/profile/integrations/mcp">‹ Mis conexiones</a></nav>
+    <nav><a class="mc-link" routerLink="/profile/integrations/mcp">‹ Mis conexiones</a> · <a class="mc-link" href="https://mercacount.app/help/mcp" target="_blank" rel="noopener noreferrer">Guía actualizada ↗</a></nav>
     <header>
       <p class="mc-section-label">MercaCount · Guía de conexión</p>
       <h1 class="mc-title">Consulta tu compra desde el chat</h1>
@@ -16,12 +16,12 @@
         @switch (assistant()) {
           @case ('Claude') {
             <h2>Abre los conectores de Claude</h2>
-            <p>En <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">Conectores de Claude ↗</a>, pulsa Añadir (Add), pasa el cursor por Personalizado (Custom) y elige Web.</p>
+            <p>En <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener noreferrer">Conectores de Claude ↗</a>, pulsa Añadir (Add), pasa el cursor por Personalizado (Custom) y elige Web.</p>
             <figure><figcaption>Claude · Esquema del menú</figcaption><div>＋ Add <span>›</span> Custom <span>›</span> <b>Web</b></div></figure>
           }
           @case ('ChatGPT') {
             <h2>Añade un servidor en ChatGPT</h2>
-            <p>Abre <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">Plugins de ChatGPT ↗</a>, pulsa el signo + y elige añadir un servidor MCP personalizado.</p>
+            <p>Abre <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">Plugins de ChatGPT ↗</a>, pulsa el signo + y elige añadir un servidor MCP personalizado.</p>
             <figure><figcaption>ChatGPT · Esquema del menú</figcaption><div>＋ <span>›</span> <b>Add custom MCP server</b></div></figure>
           }
           @case ('Codex') {
@@ -83,10 +83,10 @@
     </ol>
     <details><summary>No encuentro la opción de conexión</summary>
       <p>Comprueba que usas la cuenta correcta. Tu plan o el administrador de tu espacio pueden limitar los conectores personalizados. En Claude Free solo puedes añadir uno.</p>
-      <a [href]="docs[assistant()]" target="_blank" rel="noopener">Guía oficial de {{ assistant() }} ↗</a>
+      <a [href]="docs[assistant()]" target="_blank" rel="noopener noreferrer">Guía oficial de {{ assistant() }} ↗</a>
     </details>
     <details><summary>¿Cómo cambio o retiro los permisos?</summary>
-      <p>En <a routerLink="/profile/integrations/mcp">Perfil → Integraciones → Servidor MCP</a>, busca Aplicaciones conectadas y pulsa Retirar acceso junto al asistente. Para cambiar permisos, vuelve a conectarlo.</p>
+      <p>En <a routerLink="/profile/integrations/mcp">Perfil → Asistentes de IA (MCP)</a>, busca Aplicaciones conectadas y pulsa Retirar acceso junto al asistente. Para cambiar permisos, vuelve a conectarlo.</p>
     </details>
   </main>
 </ion-content>

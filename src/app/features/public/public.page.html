@@ -1,10 +1,11 @@
 <ion-content>
   <div class="public-page">
     <header>
-      <a routerLink="/about" aria-label="MercaCount, portada"><mc-logo variant="wordmark" [width]="144" /></a>
+      <a href="https://mercacount.app/about" target="_blank" rel="noopener noreferrer" aria-label="MercaCount, portada"><mc-logo variant="wordmark" [width]="144" /></a>
       @if (auth.loggedIn()) { <a class="mc-link" routerLink="/profile">Perfil</a> }
       @else { <a class="mc-link" routerLink="/login">Entrar</a> }
     </header>
+    <a class="mc-link" [href]="'https://mercacount.app/' + page" target="_blank" rel="noopener noreferrer">Ver versión actualizada ↗</a>
 
     @switch (page) {
       @case ('about') {
@@ -66,7 +67,7 @@
           <h2>Conexiones con asistentes</h2>
           <p>Las conexiones con asistentes son opcionales. Revisa los permisos antes de conectar un asistente y revócalos desde Perfil cuando dejes de usarlo.</p>
           <h2>Disponibilidad y cierre de cuenta</h2>
-          <p>El servicio puede cambiar o interrumpirse por mantenimiento o incidencias. Puedes dejar de usarlo y borrar tu cuenta desde Perfil. La <a routerLink="/privacy">política de privacidad</a> explica qué ocurre con los datos y el historial compartido.</p>
+          <p>El servicio puede cambiar o interrumpirse por mantenimiento o incidencias. Puedes dejar de usarlo y borrar tu cuenta desde Perfil. La <a href="https://mercacount.app/privacy" target="_blank" rel="noopener noreferrer">política de privacidad</a> explica qué ocurre con los datos y el historial compartido.</p>
           <h2>Contacto</h2>
           <p>Para consultas sobre MercaCount, escribe a <a href="mailto:mercacount.info@gmail.com">mercacount.info@gmail.com</a>.</p>
         </main>
@@ -75,9 +76,9 @@
 
     <footer>
       <nav aria-label="Información de MercaCount">
-        <a routerLink="/about">Sobre MercaCount</a>
-        <a routerLink="/privacy">Privacidad</a>
-        <a routerLink="/terms">Términos de uso</a>
+        <a href="https://mercacount.app/about" target="_blank" rel="noopener noreferrer">Sobre MercaCount</a>
+        <a href="https://mercacount.app/privacy" target="_blank" rel="noopener noreferrer">Privacidad</a>
+        <a href="https://mercacount.app/terms" target="_blank" rel="noopener noreferrer">Términos de uso</a>
       </nav>
     </footer>
   </div>

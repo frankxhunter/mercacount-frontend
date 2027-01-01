@@ -39,7 +39,7 @@ import { emailValid, passwordChecks } from './password-rules';
       </div>
 
       <button type="button" class="mc-btn-primary" (click)="submit()" [disabled]="busy() || googleBusy() || !valid()">{{ t.createAccount }}</button>
-      <p class="mc-secondary">Consulta cómo usamos tus datos en la <a class="mc-link" routerLink="/privacy">política de privacidad</a> y cómo funciona MercaCount en los <a class="mc-link" routerLink="/terms">términos de uso</a>.</p>
+      <p class="mc-secondary">Consulta cómo usamos tus datos en la <a class="mc-link" href="https://mercacount.app/privacy" target="_blank" rel="noopener noreferrer">política de privacidad</a> y cómo funciona MercaCount en los <a class="mc-link" href="https://mercacount.app/terms" target="_blank" rel="noopener noreferrer">términos de uso</a>.</p>
       @if (emailTaken()) { <div class="mc-error-text mc-center" role="alert">{{ errors.emailTaken }}. <a class="mc-link" routerLink="/login">{{ t.enter }}</a></div> }
       @else if (error()) { <div class="mc-error-text mc-center" role="alert">{{ error() }}</div> }
 
