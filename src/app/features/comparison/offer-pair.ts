@@ -1,3 +1,4 @@
+import { priceOrigin } from './price-origin';
 import { Component, input } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { arrowForwardOutline } from 'ionicons/icons';
@@ -24,6 +25,7 @@ import { offerSize } from './offer-size';
         <strong>{{ offer.product.name }}</strong>
         @if (details()) {
           <span>{{ label(offer.product.store) }} · {{ offer.perUnitCents | cents }}/{{ offer.size?.unit }}</span>
+          <span>{{ priceOrigin(offer) }}</span>
         }
       </div>
       @if (first) { <ion-icon [icon]="arrow" aria-hidden="true" /> }
@@ -54,4 +56,5 @@ export class OfferPair {
   readonly arrow = arrowForwardOutline;
   readonly size = offerSize;
   readonly label = storeLabel;
+  readonly priceOrigin = priceOrigin;
 }

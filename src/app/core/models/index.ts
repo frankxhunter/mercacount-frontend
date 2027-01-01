@@ -15,6 +15,7 @@ export interface NearbyResults {
   partial: boolean;
 }
 export interface Product extends NearbyOrigin {
+  warehouseCode?: string; consultedAt?: string; validUntil?: string | null;
   id: number; externalId: string; store: string; name: string; packaging: string | null; category: string | null;
   unitPriceCents: number; referencePriceCents: number | null; referenceFormat: string | null; imageUrl: string | null;
 }

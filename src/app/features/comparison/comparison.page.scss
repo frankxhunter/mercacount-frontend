@@ -9,30 +9,29 @@ ion-icon { flex: none; font-size: 17px; color: var(--mc-text-muted); }
 .subtitle, .hint, small { color: var(--mc-text-muted); line-height: 1.4; overflow-wrap: anywhere; }
 .subtitle { margin-top: -7px; font-size: 14px; }
 .hint { font-size: 14px; margin: 0 2px; }
-.totals { padding: 14px 12px 2px; }
-.pair { display:flex; flex-wrap:wrap; justify-content:space-between; font-size:14px; font-weight:600; }
-.pair div:last-child { margin-left:auto; text-align:right; }
-.pair strong { display:block; font:800 26px var(--mc-display); white-space:nowrap; }
-.saving { text-align:center; font-weight:800; border-block:1px dashed currentColor; margin:10px 0 14px; padding:10px 0; }
-.totals summary:focus-visible { outline-offset:-3px; }
+.totals { padding-bottom: 2px; overflow-wrap: anywhere; }
+.saving { font: 800 38px var(--mc-display); letter-spacing: -1px; }
+.estimate { margin-top: 3px; font-size: 14px; }
+.totals summary:focus-visible { outline-offset: -3px; }
 .stores, .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.store { text-align: center; }
-.stores { row-gap: 16px; }
-.store:nth-child(even) { border-left: 1px solid var(--mc-divider); }
-.store div { display: flex; align-items: center; gap: 6px; justify-content: center; font-weight: 700; font-size: 14px; }
-.store strong { display: block; font-size: clamp(20px, 6vw, 26px); margin-top: 6px; overflow-wrap: anywhere; }
+.logos { display: flex; gap: 6px; }
+.store { min-height: 38px; padding-block: 6px; }
+.store + .store { border-top: 1px solid var(--mc-divider); }
+.muted { color: var(--mc-text-muted); }
 .good { color: var(--mc-positive); font-weight: 800; }
-.verdict { text-align: center; font-weight: 700; font-size: 15px; padding-block: 14px; }
-.mix { border-top: 1px solid var(--mc-divider); font-size: 14px; }
-summary, .spread, .summary-note, .row-toggle { display: flex; align-items: center; gap: 8px; }
-summary { min-height: 46px; cursor: pointer; list-style: none; }
+.verdict { font-weight: 700; margin-block: 10px; }
+.mix { border-top: 1px solid var(--mc-divider); margin-top: 14px; font-size: 14px; }
+.mix[open] { padding-bottom: 12px; }
+.mix > strong { margin-block: 8px; }
+.store, summary, .spread, .summary-note, .row-toggle { display: flex; align-items: center; gap: 8px; }
+summary { font-weight: 700; font-size: 13px; min-height: 46px; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 .mix[open] ion-icon, .row-toggle[aria-expanded=true] ion-icon { transform: rotate(180deg); }
 .mix p { margin: 0 0 12px; line-height: 1.4; }
 .mix .spread { margin-bottom: 8px; }
 .summary-note, .spread { justify-content: space-between; flex-wrap: wrap; }
 .summary-note { margin: -6px 2px 2px; }
-.summary-note .mc-secondary { flex: 1; min-width: 130px; }
+.summary-note .mc-secondary { font-size: 13px; }
 .tabs { padding: 4px; background: var(--mc-surface-2); border-radius: 28px; }
 .tabs button, .row-toggle { background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .tabs button { font-size: 14px; min-height: 42px; padding: 4px; border-radius: 24px; color: var(--mc-text-muted); }
@@ -46,7 +45,7 @@ article { border-radius: 16px; background: var(--mc-surface); padding: 0 14px; }
 .row-toggle { flex: 1; text-align: start; padding: 0; min-height: 44px; font-size: 14px; gap: 4px; }
 .row-toggle::after { content: ''; position: absolute; inset: 0; }
 .quick { position: relative; border-radius: 12px; padding: 0 14px; background: color-mix(in srgb, var(--mc-accent) 11%, transparent); }
-.store img { object-fit: contain; }
+.totals img { object-fit: contain; }
 strong, small { display: block; }
 small { font-size: 13px; margin-top: 3px; }
 .pending-row { position: relative; padding-block: 14px 8px; }
@@ -57,7 +56,7 @@ small { font-size: 13px; margin-top: 3px; }
 @media (max-width: 360px) {
   article { padding: 0 10px; }
   .quick { padding-inline: 9px; }
-  .store div, .tabs button, .row-toggle, .quick { font-size: 13px; }
+  .tabs button, .row-toggle, .quick { font-size: 13px; }
 }
 ion-modal.change-dialog {
   --width: min(94vw, 460px);
@@ -71,7 +70,6 @@ ion-modal.change-dialog {
 
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 fieldset legend { font-weight: 700; }
-fieldset .stores { row-gap: 0; }
 fieldset label { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; }
 fieldset input { accent-color: var(--mc-accent); margin: 0; width: 18px; height: 18px; }
 fieldset button { margin-top: 10px; }
@@ -80,5 +78,5 @@ fieldset button { margin-top: 10px; }
 .store-choice small { display: block; color: var(--mc-text-muted); }
 .store-choice + .store-choice { border-top: 1px solid var(--mc-divider); }
 .delta { margin-inline-start: 6px; white-space: nowrap; font-size: 13px; font-weight: 700; }
-.delta.higher { color: var(--mc-negative); }
+.higher { color: var(--mc-negative); }
 .store-choice { padding-block: 5px; }

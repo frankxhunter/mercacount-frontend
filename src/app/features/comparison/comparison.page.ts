@@ -1,3 +1,4 @@
+import { priceOrigin } from './price-origin';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonToolbar, ViewWillEnter, ViewWillLeave } from '@ionic/angular';
@@ -36,7 +37,8 @@ export class ComparisonPage implements ViewWillEnter, ViewWillLeave {
   id = input.required<string>();
   t = S.comparison;
   common = S.common;
-  label = storeLabel;
+  readonly label = storeLabel;
+  readonly priceOrigin = priceOrigin;
   readonly unitDifference = unitDifference;
   readonly allStores = individualStores;
   readonly draftStores = signal<string[]>([]);
@@ -86,8 +88,16 @@ export class ComparisonPage implements ViewWillEnter, ViewWillLeave {
   });
   readonly ranking = computed(() => {
     const totals = this.totals();
+    const ranked = this.report()?.rankedStores;
+    if (ranked) return ranked.map(id => totals.find(t => t.value === id)!);
     return this.report()?.diaPartial || totals.some(t => t.partial) ? [] : [...totals].sort((a, b) => a.cents - b.cents);
   });
+  advisory(store: string) {
+    const reason = this.report()?.advisoryStores?.[store];
+    return reason === 'national' ? 'Referencia nacional' : reason === 'paused' ? 'Fuente en revisión'
+      : reason === 'reference' ? 'Zona sin verificar' : '';
+  }
+  readonly changes = signal<string[]>([]);
   openSettings() {
     this.draftStores.set(this.stores());
     this.settings.set(true);
@@ -151,7 +161,7 @@ export class ComparisonPage implements ViewWillEnter, ViewWillLeave {
   ionViewWillLeave() { this.visible = false; clearTimeout(this.retry); this.stop?.(); }
   cheaper(line: Line): Offer | null {
     const target = line.match.selected;
-    return !target || target.totalCents === line.original.totalCents ? null :
+    return line.withinMargin || !target || target.totalCents === line.original.totalCents ? null :
       target.totalCents < line.original.totalCents ? target : line.original;
   }
   difference(line: Line) { return Math.abs(line.original.totalCents - (line.match.selected?.totalCents ?? 0)); }
@@ -169,6 +179,7 @@ export class ComparisonPage implements ViewWillEnter, ViewWillLeave {
     if (this.busy()) return;
     this.busy.set(true);
     clearTimeout(this.retry);
+    this.changes.set([]);
     this.options = options;
     this.error.set('');
     this.stale.set(false);
@@ -239,6 +250,27 @@ export class ComparisonPage implements ViewWillEnter, ViewWillLeave {
     } catch (e) {
       this.singleChange.set(null);
       this.showActions.set(false);
+      if (e instanceof ApiError && /Comparison changed|Incompatible alternative/i.test(e.raw)) {
+        this.busy.set(false);
+        await this.load();
+        if (!this.stale()) {
+          const money = (n: number) => (n / 100).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+          const updates = report.lines.flatMap(old => {
+            const row = this.report()?.lines.find(l => l.itemId === old.itemId);
+            if (!row) return [old.original.product.name + ' ya no está en la lista.'];
+            const before = [old.original, old.match.selected];
+            const after = [row.original, row.match.selected];
+            return before.flatMap((offer, i) => {
+              const next = after[i];
+              if (!offer || (offer.totalCents === next?.totalCents && offer.product.id === next.product.id)) return [];
+              return [offer.product.name + ' · ' + money(offer.totalCents) + ' → ' +
+                (next ? next.product.name + ' · ' + money(next.totalCents) : 'sin alternativa vigente')];
+            });
+          });
+          this.changes.set(['Han cambiado los precios o las condiciones. Revisa la nueva comparación y vuelve a confirmar.', ...updates]);
+        }
+        return;
+      }
       this.stale.set(true);
       this.error.set(this.message(e));
     } finally { this.busy.set(false); }

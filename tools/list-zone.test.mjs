@@ -205,6 +205,9 @@ for (const width of [320, 1280]) test('zona de viaje a ' + width, async t => {
     assert.equal(await page.locator('.nearby').count(), 0);
     assert.ok(await segment.evaluate(el => el.scrollWidth <= el.clientWidth));
   }
+  list.defaultStore = 'mercadona,carrefour,dia';
+  products.push({ id: 3, store: 'mercadona', consultedAt: new Date().toISOString(), name: 'Leche sin precio', unitPriceCents: 0 });
+  products.push({ id: 4, store: 'mercadona', consultedAt: new Date().toISOString(), name: 'Pan con precio', unitPriceCents: 150 });
   await page.goto(origin + '/lists/9/checkout');
   for (const product of products) await page.getByLabel('Precio en euros de ' + product.name).fill('1,25');
   assert.deepEqual(writes, []);

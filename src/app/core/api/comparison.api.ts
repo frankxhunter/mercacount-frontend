@@ -14,10 +14,12 @@ export interface Offer {
 }
 export interface Match { status: keyof typeof S.comparison.status; selected: Offer | null; alternatives: Offer[] }
 export interface Line {
-  itemId: number; original: Offer; remembered: boolean;
+  otherZone?: boolean; withinMargin?: boolean; itemId: number; original: Offer; remembered: boolean;
   match: Match; matches?: Record<string, Match>;
 }
 export interface Report {
+  marginCents?: number; optimizedStores?: string[]; rankedStores?: string[];
+  advisoryStores?: Record<string, 'national' | 'paused' | 'reference'>;
   name: string; memberCount: number; revision: string; lidlStore: string | null; compared: number; lines: Line[];
   unavailableStores?: string[]; diaPartial?: boolean; stores?: string[]; totals?: Record<string, { cents: number; count: number }>;
   originalCents: number; mercadonaCents: number; lidlCents: number; optimizedCents: number;
