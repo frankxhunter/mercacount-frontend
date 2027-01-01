@@ -66,6 +66,27 @@ test('login, permisos mínimos, consentimiento, aprobación y revocación indepe
     return route.fulfill({ json: status, headers });
   });
 
+  await page.goto(origin + '/register');
+  await page.locator('#reg-email').fill(email);
+  await page.locator('#reg-password').fill('Test1234!');
+  await page.context().route('https://mercacount.app/**', route => route.fulfill({ body: 'Ayuda' }));
+  for (const path of ['privacy', 'terms']) {
+    const popup = page.waitForEvent('popup');
+    await page.locator('a[href="https://mercacount.app/' + path + '"]').click();
+    const tab = await popup;
+    assert.equal(tab.url(), 'https://mercacount.app/' + path);
+    assert.equal(await tab.evaluate(() => window.opener), null);
+    await tab.close();
+    assert.equal(await page.locator('#reg-email').inputValue(), email);
+    assert.equal(await page.locator('#reg-password').inputValue(), 'Test1234!');
+  }
+  await page.goto(origin + '/profile/integrations/mcp');
+  await page.locator('#login-email').fill(email);
+  await page.locator('#login-password').fill('Test1234!');
+  await page.locator('#login-password').press('Enter');
+  await page.waitForURL(origin + '/profile/integrations/mcp');
+  await page.locator('a[href="https://mercacount.app/help/mcp"]').waitFor();
+  await page.evaluate(() => localStorage.clear());
   await page.goto(origin + '/oauth/consent/ref');
   await page.locator('#login-email').fill(email);
   await page.locator('#login-password').fill('Test1234!');
