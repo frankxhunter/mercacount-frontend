@@ -24,62 +24,75 @@
         }
         @if (r.diaPartial) { <p class="hint" role="status">No se han podido consultar todos los precios de Dia. Puedes actualizar desde Opciones.</p> }
         @if (r.compared || r.totals) {
-          <section class="mc-info-card totals mc-ticket" aria-live="polite">
+          <section class="mc-info-card totals" aria-live="polite">
             @if (r.compared) {
-              <div class="pair">
-                <div>Tu selección<strong>{{ r.originalCents | cents }}</strong></div>
-                <div>Mejor precio<strong>{{ r.optimizedCents | cents }}</strong></div>
-              </div>
-              <div class="saving">
-                @if (r.originalCents > r.optimizedCents) {
-                  Ahorro posible · {{ r.originalCents - r.optimizedCents | cents }}
-                } @else if (r.originalCents === r.optimizedCents) { Tu selección ya tiene el mejor precio }
-                @else { Sobrecoste · {{ r.optimizedCents - r.originalCents | cents }} }
-              </div>
-            } @else { <p>{{ t.noPrice }}</p> }
-            <div class="stores">
-              @for (store of totals(); track store.value) {
-                <div class="store">
-                  <div><img [src]="store.logo" width="24" height="24" alt="" />{{ store.label }}</div>
-                  <strong [class.good]="ranking().length && store.cents === ranking()[0].cents">{{ store.count ? (store.cents | cents) : '—' }}</strong>
-                  @if (store.partial) { <small>Parcial · {{ store.count }} de {{ r.lines.length }}</small> }
-                </div>
-              }
-            </div>
-            <div class="verdict">
-              @if (r.diaPartial) { Consulta de Dia incompleta } @else if (!ranking().length) {
-                Las cestas parciales omiten artículos sin equivalente o sin precio.
-              } @else if (ranking()[0].cents === ranking()[ranking().length - 1].cents) {
-                Mismo precio en todas las tiendas
-              } @else if (ranking().length === 2) {
-                {{ ranking()[0].label }} cuesta {{ ranking()[1].cents - ranking()[0].cents | cents }} menos
-              } @else if (ranking()[0].cents === ranking()[1].cents) {
-                Varias tiendas empatan al mejor precio
+              @let saved = r.originalCents - r.optimizedCents;
+              @let count = split().length;
+              @if (saved > 0) {
+                <span class="mc-secondary">Puedes ahorrar</span>
+                <strong class="saving good">{{ saved | cents }}</strong>
+              } @else if (saved < 0) {
+                <span class="mc-secondary">Coste adicional</span>
+                <strong class="saving higher">{{ -saved | cents }}</strong>
               } @else {
-                La cesta más barata está en {{ ranking()[0].label }}
+                <strong>Tu selección ya tiene el mejor precio</strong>
               }
-            </div>
-            @if (r.compared) {
-              <details class="mix">
-                <summary>
-                  <span class="grow">Ver desglose por tienda</span>
-                  <ion-icon name="chevron-down" aria-hidden="true" />
-                </summary>
-                <p>{{ t.optimizedHint }} Solo se incluyen artículos comparados. Se respetan tus alternativas elegidas.</p>
+              <div class="estimate">
+                @if (saved) { De {{ r.originalCents | cents }} a }
+                {{ r.optimizedCents | cents }}
+                @if (count) { en {{ count }} {{ count === 1 ? 'tienda' : 'tiendas' }} }
+              </div>
+            } @else { <strong>{{ t.noPrice }}</strong> }
+            <details class="mix">
+              <summary>
+                <span class="logos">
+                  @for (store of totals(); track store.value) {
+                    <img [src]="store.logo" width="21" height="21" alt="" />
+                  }
+                </span>
+                <span class="grow">Ver desglose</span>
+                <ion-icon name="chevron-down" aria-hidden="true" />
+              </summary>
+              @if (r.compared) {
+                <strong>Tu combinación</strong>
                 @for (part of split(); track part[0]) {
                   <div class="spread"><span>{{ label(part[0]) }}</span><b>{{ part[1] | cents }}</b></div>
                 }
                 @if (r.originalCents > r.optimizedCents) {
                   <p class="good">Ahorrarías {{ r.originalCents - r.optimizedCents | cents }} ({{ percent(r.originalCents - r.optimizedCents, r.originalCents) }}) frente a tu selección.</p>
                 }
-              </details>
-            }
+              }
+              <strong>Precios por tienda</strong>
+              @for (store of totals(); track store.value) {
+                <div class="store" [class.muted]="store.partial">
+                  <img [src]="store.logo" width="21" height="21" alt="" />
+                  <div class="grow">{{ store.label }}
+                    @if (store.partial) { <small>Parcial · {{ store.count }} de {{ r.lines.length }}</small> }
+                  </div>
+                  <b [class.good]="ranking().length && store.cents === ranking()[0].cents">{{ store.count ? (store.cents | cents) : '—' }}</b>
+                </div>
+              }
+              <div class="verdict">
+                @if (r.diaPartial) { Consulta de Dia incompleta } @else if (!ranking().length) {
+                  Las cestas parciales omiten artículos sin equivalente o sin precio.
+                } @else if (ranking()[0].cents === ranking()[ranking().length - 1].cents) {
+                  Mismo precio en todas las tiendas
+                } @else if (ranking().length === 2) {
+                  {{ ranking()[0].label }} cuesta {{ ranking()[1].cents - ranking()[0].cents | cents }} menos
+                } @else if (ranking()[0].cents === ranking()[1].cents) {
+                  Varias tiendas empatan al mejor precio
+                } @else {
+                  La cesta más barata está en {{ ranking()[0].label }}
+                }
+              </div>
+              <small>Solo se incluyen los productos comparados, sin desplazamientos ni envío. Se respetan tus alternativas elegidas.</small>
+              @if (r.lidlStore && stores().includes('lidl')) { <small>Lidl · {{ r.lidlStore }}</small> }
+              @if (stores().includes('dia')) { <small>Dia · Precios online de la zona de reparto</small> }
+              @if (stores().includes('carrefour')) { <small>Carrefour · <a href="https://www.ordomarket.es/" target="_blank" rel="noopener noreferrer">Precios de referencia vía ORDO</a></small> }
+            </details>
           </section>
           <div class="summary-note">
-            <div class="mc-secondary">{{ t.estimates }}
-              @if (r.lidlStore && stores().includes('lidl')) { <br />Lidl · {{ r.lidlStore }} }
-              @if (stores().includes('dia')) { <br />Dia · Precios online de la zona de reparto }
-              @if (stores().includes('carrefour')) { <br />Carrefour · <a href="https://www.ordomarket.es/" target="_blank" rel="noopener noreferrer">Precios de referencia vía ORDO</a> }</div>
+            <div class="mc-secondary">{{ t.estimates }}</div>
             <button class="mc-link" [disabled]="busy()" (click)="action.set(null); showActions.set(true)">{{ t.create }}</button>
           </div>
         } @else { <p>{{ t.noPrice }}</p> }

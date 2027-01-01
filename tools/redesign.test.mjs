@@ -168,7 +168,7 @@ test('primera lista, detalle, comparación y cierre en ambos temas', async (t) =
     await page.waitForURL(/add/);
     await page.goto(origin + '/lists/1');
     await page.getByRole('button', { name: 'Comparar precios' }).click();
-    await page.getByText('Ahorro posible · 0,60 €').waitFor();
+    await page.locator('.saving.good').filter({ hasText: '0,60 €' }).waitFor();
     await capture('comparison', 'mc-comparison .mc-page');
     await page.getByRole('button', { name: /Pendientes/ }).click();
     await page.getByRole('article').getByText('3,00 €', { exact: true }).waitFor();
