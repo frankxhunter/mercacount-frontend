@@ -1,3 +1,4 @@
+import { priceOrigin } from '../comparison/price-origin';
 import { RealtimeService } from '../../core/realtime/realtime.service';
 import { NearbyResults, ShoppingZone } from '../../core/models';
 import { CatalogSearchField } from './catalog-search-field';
@@ -79,6 +80,7 @@ type View = 'idle' | 'loading' | 'results' | 'empty' | 'preparing' | 'error';
                   <mc-tile slot="start" [store]="p.store" [productId]="p.id" [src]="p.imageUrl" [name]="p.name" />
                   <span class="mc-row-title product-name">{{ p.name }}</span>
                   <span class="mc-secondary">{{ storeLabel(p.store) }} @if (p.packaging) { · {{ p.packaging }} }</span>
+                  @if (p.consultedAt) { <span class="mc-secondary product-name">{{ priceOrigin({ product: p }) }}</span> }
                   @if (p.nearbyName) {
                     <span class="mc-secondary product-name">Precio de referencia · {{ p.nearbyName }}</span>
                   }
@@ -253,6 +255,7 @@ export class AddProductPage implements OnInit, OnDestroy {
   readonly nearbyStores = computed(() => localStores.map(s => s.value).filter(id => this.currentStores().includes(id)));
   readonly nearbySelection = computed(() => storeSelection(this.nearbyStores()));
   readonly storeLabel = storeLabel;
+  readonly priceOrigin = priceOrigin;
   readonly diaWarning = signal<string | null>(null);
   readonly selection = signal('');
   readonly store = signal('');

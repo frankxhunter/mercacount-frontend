@@ -109,7 +109,7 @@ interface Line { item: ListItem; checked: boolean; quantity: number; receipt?: s
             @for (l of lines(); track l.item.id; let i = $index) {
               <mc-check-row [store]="l.item.product.store" [productId]="l.item.product.id" [imageUrl]="l.item.product.imageUrl" [name]="l.item.product.name + ' · ' + storeLabel(l.item.product.store)" [unitCents]="price(l)"
                 [checked]="l.checked" (checkedChange)="patch(i, { checked: $event })" [quantity]="l.quantity" (quantityChange)="patch(i, { quantity: $event })" />
-              @if (l.checked && l.item.product.store !== 'mercadona') {
+              @if (l.checked && (l.item.product.store !== 'mercadona' || l.item.product.consultedAt)) {
                 <label class="mc-row mc-secondary">
                   <span class="mc-spacer">Precio por unidad (€){{ l.item.product.unitPriceCents ? ' · opcional' : ' · obligatorio' }}</span>
                   <input class="mc-input" style="width:110px;text-align:right" inputmode="decimal"

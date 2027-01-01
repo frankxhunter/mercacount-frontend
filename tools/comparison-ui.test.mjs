@@ -12,7 +12,8 @@ const headers = {
   'access-control-allow-methods': 'GET, POST, PUT',
 };
 const offer = (id, name, store, quantity, totalCents) => ({
-  product: { id, store, name, imageUrl: origin + '/assets/stores/lidl.svg', packaging: '1 l', unitPriceCents: totalCents / quantity },
+  product: { id, store, name, warehouseCode: store === 'lidl' ? 'ES' : '3441',
+    consultedAt: '2027-01-01T10:00:00Z', imageUrl: origin + '/assets/stores/lidl.svg', packaging: '1 l', unitPriceCents: totalCents / quantity },
   quantity, totalCents, perUnitCents: totalCents / quantity, size: { amount: 1, unit: 'l' },
 });
 const original = offer(1, 'Leche entera Hacendado', 'mercadona', 6, 630);
@@ -65,7 +66,7 @@ for (const width of [320, 1280]) test('comparación y confirmación a ' + width,
           const pending = offer => picked[offer.product.store] ? match(offer) :
             { status: 'review', selected: null, alternatives: [offer] };
           const matches = { carrefour: pending(carrefour), lidl: pending(alternative), dia: match(dia) };
-          return send({ ...list, stores, revision: 'partial', compared: 1, originalCents: 630, optimizedCents: 516,
+          return send({ ...list, stores, revision: 'partial', advisoryStores: { carrefour: 'national' }, rankedStores: [], marginCents: 5, optimizedStores: ['dia'], compared: 1, originalCents: 630, optimizedCents: 516,
             totals: { mercadona: { cents: 630, count: 1 }, dia: { cents: 516, count: 1 },
               lidl: { cents: picked.lidl ? 570 : 0, count: +!!picked.lidl },
               carrefour: { cents: picked.carrefour ? 540 : 0, count: +!!picked.carrefour } },
@@ -106,9 +107,11 @@ for (const width of [320, 1280]) test('comparación y confirmación a ' + width,
   const button = name => page.getByRole('button', { name, exact: true });
   await page.locator('mc-comparison mc-state button').click();
   await page.getByText(/1 de 2 comparados/).waitFor();
-  await page.getByText('Lidl cuesta 0,60 € menos').waitFor();
+  await page.locator('.saving.good').filter({ hasText: '0,60 €' }).waitFor();
+  assert.equal(await page.locator('.verdict').isVisible(), false);
   assert.equal(await page.locator('.details').count(), 0);
   await page.locator('summary').click();
+  await page.getByText('Lidl cuesta 0,60 € menos').waitFor();
   await page.getByText(/Ahorrarías 0,60/).waitFor();
   if (process.env.COMPARE_SCREENSHOTS) await page.screenshot({path: join(process.env.COMPARE_SCREENSHOTS, width + '.png')});
   assert.equal(await page.locator('mc-comparison .mc-page').evaluate(el => el.scrollWidth <= el.clientWidth), true);
@@ -127,6 +130,7 @@ for (const width of [320, 1280]) test('comparación y confirmación a ' + width,
   assert.equal(await page.locator('article .details').count(), 0);
   assert.deepEqual(await page.locator('.mc-sheet mc-offer-pair strong').allTextContents(),
     [original.product.name, alternative.product.name]);
+  assert.match(await page.locator('.mc-sheet mc-offer-pair').innerText(), /Sucursal ES0573 · Consultado/);
   await button('Cancelar').click();
   assert.equal(writes.length, 0);
   await button('Opciones').click();
@@ -206,7 +210,14 @@ for (const width of [320, 1280]) test('comparación y confirmación a ' + width,
   await page.getByText('Añade artículos activos para comparar tu compra.').waitFor();
   four = true;
   await page.goto(origin + '/lists/9/comparison?stores=' + chains.join(','));
+  await page.locator('.estimate').filter({ hasText: 'De 6,30 € a 5,16 € en 1 tienda' }).waitFor();
+  assert.equal(await page.locator('summary img').count(), 4);
+  assert.equal(await page.locator('.store').first().isVisible(), false);
+  if (process.env.COMPARE_SCREENSHOTS) await page.screenshot({path: join(process.env.COMPARE_SCREENSHOTS, width + '-summary.png')});
+  await page.locator('summary').click();
   await page.getByText('Parcial · 0 de 1').first().waitFor();
+  await page.getByText('Referencia nacional · Fuera del ahorro').waitFor();
+  assert.equal(await page.locator('.store .good').count(), 0);
   await page.locator('.tabs button').last().click();
   await button('Alternativas · 1 de 3').waitFor();
   assert.equal(await page.locator('.store-choice').count(), 0);
@@ -240,6 +251,7 @@ for (const width of [320, 1280]) test('comparación y confirmación a ' + width,
   await page.getByLabel('Lidl', { exact: true }).uncheck();
   await button('Comparar tiendas').click();
   await page.locator('.store').nth(3).waitFor({ state: 'detached' });
+  await page.locator('summary').click();
   await page.getByText('La cesta más barata está en Dia').waitFor();
   await page.locator('.row-toggle').click();
   await button('Cambiar alternativa').click();
