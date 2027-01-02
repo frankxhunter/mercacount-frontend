@@ -13,7 +13,7 @@ const headers = {
   'access-control-allow-methods': 'GET, POST',
 };
 
-test('confirmación, invitación, Google y QR permanecen en www', async t => {
+for (const create of [false, true]) test(create ? 'Crear mi lista vuelve al formulario tras el registro' : 'confirmación, invitación, Google y QR permanecen en www', async t => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
   t.after(() => browser.close());
   const page = await browser.newPage({ serviceWorkers:'block' });
@@ -53,6 +53,16 @@ test('confirmación, invitación, Google y QR permanecen en www', async t => {
       : path === '/api/me' ? {id:1,email:'demo@example.test'} : [];
     return route.fulfill({json,headers});
   });
+  await page.goto(origin+'/lists/new');
+  await page.waitForURL(origin+'/register');
+  if (create) {
+    await page.reload();
+    await page.locator('mc-google-button button').click();
+    await page.getByText('Google de prueba').click();
+    await page.waitForURL(origin+'/lists/new');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('mcpReturn')), null);
+    return;
+  }
   await page.goto(origin+'/confirm-email?token=demo%2Btest');
   await page.locator('.badge.ok').waitFor();
   assert.equal(confirmed,'demo+test');

@@ -8,10 +8,10 @@ export const authGuard: CanActivateFn = (_, state) => {
   const auth = inject(AuthService);
   if (auth.loggedIn()) return true;
   const router = inject(Router);
-  if (auth.firstLaunch && !router.navigated && state.url.split(/[?#]/)[0] === '/lists') {
+  rememberMcpRoute(state.url);
+  if (auth.firstLaunch && !router.navigated && ['/lists', '/lists/new'].includes(state.url.split(/[?#]/)[0])) {
     return router.parseUrl('/register');
   }
-  rememberMcpRoute(state.url);
   return router.parseUrl('/login');
 };
 export const publicOnlyGuard: CanActivateFn = () => (inject(AuthService).loggedIn() ? inject(Router).parseUrl('/lists') : true);

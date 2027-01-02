@@ -1,5 +1,5 @@
-// Solo rutas internas de gestión y revisión. La referencia se conserva en esta pestaña durante el login.
-const route = /^(?:\/profile\/integrations\/mcp|\/lists\/[1-9]\d*\/comparison(?:\?policy=(?:standard|exact|cheapest))?|\/(?:oauth\/consent|profile\/integrations\/mcp\/(?:list-)?proposals)\/[a-zA-Z0-9_-]{1,256})$/;
+// Solo rutas internas de creación de lista, gestión y revisión. La referencia se conserva en esta pestaña durante el login.
+const route = /^(?:\/lists\/new|\/profile\/integrations\/mcp|\/lists\/[1-9]\d*\/comparison(?:\?policy=(?:standard|exact|cheapest))?|\/(?:oauth\/consent|profile\/integrations\/mcp\/(?:list-)?proposals)\/[a-zA-Z0-9_-]{1,256})$/;
 const key = 'mcpReturn';
 let pending: string | null = null;
 
