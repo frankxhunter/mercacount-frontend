@@ -1,3 +1,5 @@
+import { beginFirstSteps } from './first-steps';
+import { Storage } from '../../core/storage/key-value-store';
 import { ListZone, validZone } from './list-zone';
 import { ShoppingZone } from '../../core/models';
 import { MeService } from '../../core/services/me.service';
@@ -61,10 +63,14 @@ export class NewListPage {
   protected readonly t = S.create;
   protected readonly common = S.common;
   private readonly api = inject(ListsApi);
+  private readonly storage = inject(Storage);
+  private firstList = false;
   private readonly router = inject(Router);
   name = signal(''); busy = signal(false); error = signal('');
 
   constructor() {
+    // También se puede llegar directamente desde la portada, sin pasar por Mis listas.
+    void this.api.list().then(lists => this.firstList = !lists.length).catch(() => {});
     void inject(MeService).load().then(me => {
       if (this.zone() || !me.postalCode) return;
       this.zone.set({ postalCode: me.postalCode });
@@ -89,6 +95,7 @@ export class NewListPage {
     this.busy.set(true); this.error.set('');
     try {
       const l = await this.api.create(n, this.store(), this.chosenEmoji(), this.zone());
+      if (this.firstList) await beginFirstSteps(this.storage, l.createdBy, l.id);
       await this.router.navigate(['/lists', l.id, 'invite'], { replaceUrl: true, state: { name: l.name } });
     } catch (e) { this.error.set(e instanceof ApiError ? e.userMessage : S.common.generic); }
     finally { this.busy.set(false); }

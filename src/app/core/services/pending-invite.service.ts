@@ -38,15 +38,15 @@ export class SessionFlow {
     }
   }
 
-  /** Tras login correcto: volver a la revisión MCP, la invitación o las listas. */
+  /** Tras login correcto: volver a la revisión MCP, la invitación, la creación o las listas. */
   async afterLogin() {
     const review = takeMcpRoute();
-    if (review) {
+    if (review && review !== '/lists/new') {
       await this.router.navigateByUrl(review, { replaceUrl: true });
       return;
     }
     const code = await this.getPending();
     if (code) { await this.accept(code); return; }
-    await this.router.navigateByUrl(await this.preferences.startUrl(), { replaceUrl: true });
+    await this.router.navigateByUrl(review ?? await this.preferences.startUrl(), { replaceUrl: true });
   }
 }
