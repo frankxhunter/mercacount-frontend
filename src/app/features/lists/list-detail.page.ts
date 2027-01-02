@@ -1,5 +1,6 @@
+import { FirstSteps } from './first-steps';
 import { storeLabel } from '../../core/models/stores';
-import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, viewChild, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -37,7 +38,7 @@ interface PersonSection {
 /** Detalle de lista (artboard Lista y Saldos), ruta /lists/:id con ?tab=lista|recurrentes|pedidos|saldos. */
 @Component({
   selector: 'mc-list-detail-page',
-  imports: [IonModal, McHelp, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, IonItem, IonItemSliding, IonItemOptions, IonItemOption,
+  imports: [FirstSteps, IonModal, McHelp, FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonContent, IonIcon, IonItem, IonItemSliding, IonItemOptions, IonItemOption,
     McTile, McAvatar, McAvatarRow, McSegment, McCardRow, McFab, McSheet, McSkeletons, McState, ItemSheet, ListZone, StoreSelector, ListEmojiPicker, CentsPipe],
   templateUrl: './list-detail.page.html',
   styleUrl: './list-detail.page.scss',
@@ -72,6 +73,7 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
   searching = signal(false); filter = signal('');
   editing = signal<ListItem | null>(null);
   openOrder = signal<Order | null>(null);
+  private readonly guide = viewChild(FirstSteps);
   private unsubscribe?: () => void;
 
   meId = computed(() => this.meSvc.me()?.id ?? null);
@@ -202,7 +204,7 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
       void this.load();
     } else if (type === 'appearance') void this.refreshAppearance();
     else if (type === 'items') void this.refreshItems();
-    else void this.loadTab(true);
+    else { void this.guide()?.checkOrders(); void this.loadTab(true); }
   }
 
   async load() {
@@ -241,7 +243,7 @@ export class ListDetailPage implements OnInit, ViewWillEnter, OnDestroy {
 
   // ----- artículos -----
   add() { this.router.navigate(['/lists', this.id(), 'add']); }
-  compare() { this.router.navigate(['/lists', this.id(), 'comparison']); }
+  compare() { this.guide()?.markComparison(); this.router.navigate(['/lists', this.id(), 'comparison']); }
   checkout() { this.router.navigate(['/lists', this.id(), 'checkout']); }
 
   async saveEdit(n: NewItem) {

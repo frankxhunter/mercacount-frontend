@@ -27,6 +27,9 @@
 
       @switch (current()) {
         @case ('lista') {
+          @if (isCreator()) {
+            <mc-first-steps [owner]="l.createdBy" [list]="l.id" [shared]="members().length > 1" [hasItems]="activeAll().length > 0" />
+          }
           @let missing = activeAll().length - active().length;
           <section class="summary mc-ticket">
             <div>
